@@ -1,4 +1,4 @@
-import React, { useState, useEffect, FormEvent } from 'react';
+import React, { useState, useEffect, FormEvent, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { supabase } from '../../supabase'; 
 import { toast } from 'react-hot-toast';
@@ -18,23 +18,8 @@ import {
   Plus,
   Tag,
 } from 'lucide-react';
-import { MOCK_NOTICES } from '../data/notices';
 
 type Tab = 'dashboard' | 'bookings' | 'guests' | 'notices' | 'settings';
-
-const MOCK_BOOKINGS = [
-  { id: 1, guest: 'Sarah M.', checkIn: 'May 20', checkOut: 'May 23', nights: 3, total: '$396', status: 'confirmed' },
-  { id: 2, guest: 'James K.', checkIn: 'May 25', checkOut: 'May 27', nights: 2, total: '$264', status: 'pending' },
-  { id: 3, guest: 'Yuna L.',  checkIn: 'Jun 01', checkOut: 'Jun 05', nights: 4, total: '$528', status: 'confirmed' },
-  { id: 4, guest: 'Tom W.',   checkIn: 'Jun 10', checkOut: 'Jun 11', nights: 1, total: '$132', status: 'cancelled' },
-];
-
-const MOCK_GUESTS = [
-  { id: 1, name: 'Sarah M.',  email: 'sarah@example.com',  stays: 3 },
-  { id: 2, name: 'James K.',  email: 'james@example.com',  stays: 1 },
-  { id: 3, name: 'Yuna L.',   email: 'yuna@example.com',   stays: 2 },
-  { id: 4, name: 'Tom W.',    email: 'tom@example.com',    stays: 1 },
-];
 
 interface Notice {
   id: number;
@@ -64,6 +49,70 @@ export function Admin() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [editingNoticeId, setEditingNoticeId] = useState<number | null>(null);
   const [bookings, setBookings] = useState<BookingType[]>([]);
+
+  // 임시 1박당 요금 (추후 Settings 기능에서 DB와 연동 가능)
+  const PRICE_PER_NIGHT = 130; 
+
+  // 실제 예약 데이터를 바탕으로 통계 계산하기
+  const dashboardStats = useMemo(() => {
+    let revenue = 0;
+    let guests = 0;
+    let pending = 0;
+
+    bookings.forEach((booking) => {
+      // 대기 중인 예약 수 카운트
+      if (booking.status === 'pending') pending++;
+
+      // 승인된 예약만 수익과 게스트 수(Total Guests)에 포함
+      if (booking.status === 'confirmed') {
+        guests += booking.guests_count;
+
+        // 체크인-체크아웃 날짜 차이(숙박 일수) 계산
+        const checkIn = new Date(booking.check_in);
+        const checkOut = new Date(booking.check_out);
+        const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
+        
+        if (nights > 0) {
+          revenue += nights * PRICE_PER_NIGHT;
+        }
+      }
+    });
+
+    return {
+      totalBookings: bookings.length, // 전체 예약 건수
+      revenue,
+      totalGuests: guests,
+      pendingBookings: pending,
+    };
+  }, [bookings]); // bookings 데이터가 바뀔 때만 다시 계산합니다.
+
+  // 실제 예약 데이터에서 고유 게스트 목록과 방문 횟수 추출하기
+  const guestList = useMemo(() => {
+    const guestMap = new Map();
+
+    bookings.forEach((booking) => {
+      // 거절(cancelled)된 예약을 제외하고 계산
+      if (booking.status !== 'cancelled') {
+        const name = booking.guest_name;
+        
+        if (guestMap.has(name)) {
+          // 이미 목록에 있는 이름이면 방문 횟수(stays) 1 증가
+          guestMap.get(name).stays += 1;
+        } else {
+          // 처음 보는 이름이면 목록에 새로 등록
+          guestMap.set(name, {
+            id: booking.id, // 리액트 반복문(key)을 위한 고유 ID
+            name: name,
+            email: 'Registered via platform', // 현재 DB에 이메일이 없으므로 대체 텍스트 사용
+            stays: 1,
+          });
+        }
+      }
+    });
+
+    // 방문 횟수(stays)가 많은 단골 순으로 내림차순 정렬하여 배열로 반환
+    return Array.from(guestMap.values()).sort((a, b) => b.stays - a.stays);
+  }, [bookings]);
 
   const navItems: { tab: Tab; icon: React.ElementType; label: string }[] = [
     { tab: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -220,14 +269,6 @@ export function Admin() {
     }
   };
 
-  const handleEditNotice = (notice: Notice) => {
-    setEditingNoticeId(notice.id);
-    setNoticeTitle(notice.title);
-    setNoticeContent(notice.content);
-    setNoticeCategory(notice.category);
-    setIsAddingNotice(true); 
-  }
-
   const handleEditClick = (notice: Notice) => {
     setEditingNoticeId(notice.id);       
     setNoticeTitle(notice.title);        
@@ -265,28 +306,28 @@ export function Admin() {
                 <div className="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center mb-3">
                   <BedDouble size={20} className="text-blue-600" />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">12</p>
+                <p className="text-2xl font-bold text-gray-900">{dashboardStats.totalBookings}</p>
                 <p className="text-xs text-gray-500 mt-0.5">Total Bookings</p>
               </div>
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <div className="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center mb-3">
                   <TrendingUp size={20} className="text-green-600" />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">$1,584</p>
-                <p className="text-xs text-gray-500 mt-0.5">Revenue (May)</p>
+                <p className="text-2xl font-bold text-gray-900">${dashboardStats.revenue.toLocaleString()}</p>
+                <p className="text-xs text-gray-500 mt-0.5">Total Revenue</p>
               </div>
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <div className="w-9 h-9 bg-purple-50 rounded-xl flex items-center justify-center mb-3">
                   <Users size={20} className="text-purple-600" />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">8</p>
-                <p className="text-xs text-gray-500 mt-0.5">Total Guests</p>
+                <p className="text-2xl font-bold text-gray-900">{dashboardStats.totalGuests}</p>
+                <p className="text-xs text-gray-500 mt-0.5">Confirmed Guests</p>
               </div>
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <div className="w-9 h-9 bg-yellow-50 rounded-xl flex items-center justify-center mb-3">
                   <Clock size={20} className="text-yellow-600" />
                 </div>
-                <p className="text-2xl font-bold text-gray-900">2</p>
+                <p className="text-2xl font-bold text-gray-900">{dashboardStats.pendingBookings}</p>
                 <p className="text-xs text-gray-500 mt-0.5">Pending</p>
               </div>
             </div>
@@ -295,15 +336,20 @@ export function Admin() {
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
               <h2 className="text-sm font-bold text-gray-900 mb-3">Recent Bookings</h2>
               <div className="space-y-3">
-                {MOCK_BOOKINGS.slice(0, 3).map((b) => (
-                  <div key={b.id} className="flex items-center justify-between">
+                {/* 🌟 MOCK_BOOKINGS 대신 실제 bookings 배열에서 최근 3개만 가져옵니다 */}
+                {bookings.slice(0, 3).map((b) => (
+                  <div key={b.id} className="flex items-center justify-between border-b border-gray-50 pb-3 last:border-0 last:pb-0">
                     <div>
-                      <p className="text-sm font-semibold text-gray-900">{b.guest}</p>
-                      <p className="text-xs text-gray-400">{b.checkIn} → {b.checkOut}</p>
+                      <p className="text-sm font-semibold text-gray-900">{b.guest_name}</p>
+                      <p className="text-xs text-gray-400">{b.check_in} → {b.check_out}</p>
                     </div>
                     {statusBadge(b.status)}
                   </div>
                 ))}
+                
+                {bookings.length === 0 && (
+                  <p className="text-xs text-gray-400 text-center py-2">최근 예약이 없습니다.</p>
+                )}
               </div>
             </div>
           </>
@@ -360,9 +406,9 @@ export function Admin() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
             <h2 className="text-sm font-bold text-gray-900 mb-4">Guest List</h2>
             <div className="space-y-3">
-              {MOCK_GUESTS.map((g) => (
+              {guestList.map((g) => (
                 <div key={g.id} className="flex items-center gap-3 border-b border-gray-50 pb-3 last:border-0 last:pb-0">
-                  <div className="w-9 h-9 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm shrink-0">
+                  <div className="w-9 h-9 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm shrink-0 uppercase">
                     {g.name.charAt(0)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -372,6 +418,11 @@ export function Admin() {
                   <span className="text-xs text-gray-500 shrink-0">{g.stays} stays</span>
                 </div>
               ))}
+
+              {/* 게스트가 한 명도 없을 경우 보여줄 메시지 */}
+              {guestList.length === 0 && (
+                <p className="text-xs text-gray-400 text-center py-4">등록된 게스트가 없습니다.</p>
+              )}
             </div>
           </div>
         )}
