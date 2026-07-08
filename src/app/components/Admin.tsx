@@ -50,21 +50,19 @@ interface BookingType {
   check_in: string;
   check_out: string;
   guests_count: number;
-  status: string; // 'pending', 'confirmed', 'cancelled'
+  status: string;
   created_at: string;
 }
 
 export function Admin() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
-  // 공지사항 작성을 위한 상태 변수들 추가
-  const [isAddingNotice, setIsAddingNotice] = useState(false); // 폼 열기/닫기 상태
+  const [isAddingNotice, setIsAddingNotice] = useState(false); 
   const [noticeTitle, setNoticeTitle] = useState('');
   const [noticeContent, setNoticeContent] = useState('');
-  const [noticeCategory, setNoticeCategory] = useState('general'); // 카테고리 기본값
+  const [noticeCategory, setNoticeCategory] = useState('general'); 
   const [notices, setNotices] = useState<Notice[]>([]);
   const [editingNoticeId, setEditingNoticeId] = useState<number | null>(null);
-  // 예약 목록을 담을 그릇 만들기
   const [bookings, setBookings] = useState<BookingType[]>([]);
 
   const navItems: { tab: Tab; icon: React.ElementType; label: string }[] = [
@@ -87,7 +85,6 @@ export function Admin() {
     return <span className="flex items-center gap-1 text-xs text-red-500 bg-red-50 px-2 py-0.5 rounded-full"><XCircle size={12} /><span>Cancelled</span></span>;
   };
 
-  // 예약 데이터 불러오기 함수
   const fetchBookings = async () => {
     const { data, error } = await supabase
       .from('bookings') 
@@ -97,17 +94,16 @@ export function Admin() {
     if (error) {
       console.error('예약 불러오기 에러:', error);
     } else if (data) {
-      // 🌟 이 로그를 보고 데이터가 진짜 넘어오는지, status값이 'pending'인지 확인하세요!
-      console.log("가져온 예약 목록:", data);
       setBookings(data);
     }
   };
+
   useEffect(() => {
     fetchNotices();
-    fetchBookings(); // 컴포넌트가 켜질 때 예약 목록도 같이 가져오기
+    fetchBookings(); 
   }, []);
 
-  // 예약 상태 업데이트(승인/거절) 함수
+  // 🌟 최적화된 상태 업데이트 함수
   const handleUpdateBookingStatus = async (id: number, newStatus: string) => {
     toast.loading('예약 상태를 업데이트하는 중...');
 
@@ -115,17 +111,23 @@ export function Admin() {
       .from('bookings')
       .update({ status: newStatus })
       .eq('id', id);
+    
     toast.dismiss();
 
     if (error) {
       toast.error('상태 업데이트에 실패했습니다.');
     } else {
       toast.success(`예약이 ${newStatus === 'confirmed' ? '승인' : '거절'} 되었습니다.`);
-      fetchBookings(); // 상태가 바뀌었으니 화면 새로고침!
+      
+      // 서버에서 새로고침(fetch)을 기다리지 않고, 화면의 데이터만 즉시 변경해서 반응속도를 높입니다.
+      setBookings((prev) => 
+        prev.map((booking) => 
+          booking.id === id ? { ...booking, status: newStatus } : booking
+        )
+      );
     }
   };
 
-  // 🌟 공지사항 등록 함수 추가(조건문으로 편집 함수로도 사용)
   const handleNoticeSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -136,10 +138,8 @@ export function Admin() {
 
     toast.loading(editingNoticeId ? '공지사항을 수정하는 중...' : '공지사항을 등록하는 중...');
 
-    // 1. 에러를 담을 변수를 하나 미리 만들어둡니다.
     let submitError;
 
-    // 2. 조건에 따라 DB 통신만 다르게 처리합니다.
     if (editingNoticeId) {
       const { error } = await supabase
         .from('Notice')
@@ -155,45 +155,39 @@ export function Admin() {
 
     toast.dismiss();
 
-    // 3. 통신이 끝난 후 공통 로직을 한 번만 적어줍니다.
     if (submitError) {
       console.error('공지사항 저장 에러:', submitError);
       toast.error(editingNoticeId ? '수정에 실패했습니다.' : '등록에 실패했습니다.');
     } else {
       toast.success(editingNoticeId ? '성공적으로 수정되었습니다!' : '성공적으로 등록되었습니다!');
-      // 성공 후 폼 닫기 및 초기화 (한 번만 적어주면 됩니다)
       setIsAddingNotice(false);
-      setEditingNoticeId(null); // 🌟 편집 모드 해제를 위해 꼭 추가해주세요!
+      setEditingNoticeId(null);
       setNoticeTitle('');
       setNoticeContent('');
       setNoticeCategory('general');
-      fetchNotices(); // 목록 새로고침
+      fetchNotices(); 
     }
   };
   
-  // 🌟 공지사항 불러오기 함수
   const fetchNotices = async () => {
     const { data, error } = await supabase
       .from('Notice') 
-      .select('*')    // '모든 데이터'를 가져오라는 뜻의 SQL 키워드입니다.
-      .order('is_pinned', { ascending: false }) // 1. 고정한 글을 최상단에 정렬
-      .order('created_at', { ascending: false }); // 2.최신 글이 위로 오도록 정렬
+      .select('*')    
+      .order('is_pinned', { ascending: false }) 
+      .order('created_at', { ascending: false }); 
 
     if (error) {
       console.error('공지사항 불러오기 에러:', error);
     } else if (data) {
-      setNotices(data); // 가져온 데이터를 리액트 상태 변수에 쏙 넣어줍니다.
+      setNotices(data); 
     }
   };
 
-  // 🌟 컴포넌트가 처음 렌더링될 때 딱 한 번 데이터를 가져옴
   useEffect(() => {
     fetchNotices();
   }, []);
 
-  // 공지사항 상단 고정 함수
   const handleTogglePin = async (id: number, currentPinned: boolean) => {
-    
     const { error } = await supabase
       .from('Notice')
       .update({ is_pinned: !currentPinned })
@@ -202,13 +196,11 @@ export function Admin() {
     if (error) {
       toast.error('고정 상태 변경 실패');
     } else {
-      fetchNotices(); // 목록 새로고침
+      fetchNotices();
     }
   };
 
-  //공지사항 삭제 함수
   const handleDeleteNotice = async (id: number) => { 
-    // 사용자에게 진짜 지울지 한 번 더 물어보는 안전장치
     if (!window.confirm('정말 이 공지사항을 삭제하시겠습니까?')) return;
 
     toast.loading('삭제하는 중...');
@@ -224,28 +216,25 @@ export function Admin() {
       toast.error('삭제에 실패했습니다.');
     } else {
       toast.success('공지사항이 삭제되었습니다.');
-      fetchNotices(); //목록 새로고침 
+      fetchNotices();
     }
   };
 
-  //공지사항 편집 함수
   const handleEditNotice = (notice: Notice) => {
     setEditingNoticeId(notice.id);
     setNoticeTitle(notice.title);
     setNoticeContent(notice.content);
     setNoticeCategory(notice.category);
-    setIsAddingNotice(true); // 편집 모드에서 폼 열기
+    setIsAddingNotice(true); 
   }
 
-  //공지사항 수정 적용 함수
   const handleEditClick = (notice: Notice) => {
-    setEditingNoticeId(notice.id);       // 지금 수정할 글의 ID 기억하기
-    setNoticeTitle(notice.title);        // 입력창에 기존 제목 채우기
-    setNoticeContent(notice.content);    // 입력창에 기존 내용 채우기
-    setNoticeCategory(notice.category);  // 기존 카테고리 선택해두기
-    setIsAddingNotice(true);             // *중요: 닫혀있던 작성 폼 열어주기!
+    setEditingNoticeId(notice.id);       
+    setNoticeTitle(notice.title);        
+    setNoticeContent(notice.content);    
+    setNoticeCategory(notice.category);  
+    setIsAddingNotice(true);             
   };
-
 
   return (
     <div className="flex-1 flex flex-col bg-gray-50 overflow-hidden">
@@ -326,39 +315,31 @@ export function Admin() {
             <h2 className="text-sm font-bold text-gray-900 mb-4">All Bookings</h2>
             <div className="space-y-4">
               
-              {/* 🌟 MOCK_BOOKINGS 대신 진짜 DB 상태 변수인 bookings를 순회합니다! */}
               {bookings.map((booking) => (
                 <div key={booking.id} className="border border-gray-100 rounded-2xl p-3">
                   <div className="flex items-center justify-between mb-2">
-                    {/* DB 컬럼명에 맞게 booking.guest_name 으로 수정 */}
                     <p className="text-sm font-bold text-gray-900"><span>{booking.guest_name}</span></p>
                     {statusBadge(booking.status)}
                   </div>
                   <div className="flex justify-between text-xs text-gray-500 mb-3">
-                    {/* DB 컬럼명에 맞게 수정 */}
                     <span>{booking.check_in} → {booking.check_out}</span>
                     <span className="font-semibold text-gray-800">{booking.guests_count} Guests</span>
                   </div>
 
-                  {/* 🌟 버튼들을 개별 예약 카드 내부로 쏙 넣었습니다. (pending 상태일 때만 보이도록 조건 추가) */}
+                  {/* 🌟 정리된 Accept / Reject 버튼 UI */}
                   {booking.status === 'pending' && (
-                    <div className="flex gap-4 justify-end border-t border-gray-50 pt-3">
-                      {/* <button 
+                    <div className="flex gap-3 justify-end border-t border-gray-50 pt-3 mt-1">
+                      <button 
                         onClick={() => handleUpdateBookingStatus(booking.id, 'confirmed')}
-                        className="text-xs font-bold text-green-600 hover:text-green-700 transition"
+                        className="px-4 py-1.5 bg-green-50 text-green-600 rounded-lg text-xs font-bold hover:bg-green-100 transition-colors"
                       >
-                        <span>Accept</span>
-                      </button> */}
-                      <div className="flex gap-4 justify-end border-t border-gray-50 pt-3">
-                      <button onClick={() => handleUpdateBookingStatus(booking.id, 'confirmed')} className="...">
-                      Accept (테스트)
+                        Accept
                       </button>
-                      </div>
                       <button 
                         onClick={() => handleUpdateBookingStatus(booking.id, 'cancelled')}
-                        className="text-xs font-bold text-red-500 hover:text-red-600 transition"
+                        className="px-4 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors"
                       >
-                        <span>Reject</span>
+                        Reject
                       </button>
                     </div>
                   )}
@@ -366,7 +347,6 @@ export function Admin() {
                 </div>
               ))}
               
-              {/* 예약이 하나도 없을 때 보여줄 메시지 (선택 사항) */}
               {bookings.length === 0 && (
                 <p className="text-sm text-gray-500 text-center py-4">No bookings found.</p>
               )}
@@ -400,10 +380,8 @@ export function Admin() {
         {activeTab === 'notices' && (
           <div className="space-y-4">
             
-            {/* 1. 조건부 렌더링: 폼을 보여주거나, 새 글 버튼을 보여주거나 */}
             {isAddingNotice ? (
               
-              /* [A] 공지사항 작성 및 수정 폼 (isAddingNotice가 true일 때) */
               <form onSubmit={handleNoticeSubmit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
                 <h3 className="text-sm font-bold text-gray-900">
                   {editingNoticeId ? 'Edit Notice' : 'Create New Notice'}
@@ -461,7 +439,6 @@ export function Admin() {
 
             ) : (
 
-              /* [B] 새 공지사항 작성 버튼 (isAddingNotice가 false일 때) */
               <button 
                 onClick={() => setIsAddingNotice(true)}
                 className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-95 text-sm"
@@ -472,7 +449,6 @@ export function Admin() {
 
             )}
 
-            {/* 2. 공지사항 목록 표시 영역 (항상 표시됨) */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
               <h2 className="text-sm font-bold text-gray-900 mb-4">All Notices</h2>
               <div className="space-y-3">
@@ -494,14 +470,12 @@ export function Admin() {
                       <div className="flex items-center justify-between pt-1">
                         <span className="text-xs text-gray-400">{formattedDate}</span>
                         <div className="flex gap-2">
-                          {/* 🌟 수정 버튼에 이전에 만든 handleEditClick 연결 */}
                           <button 
                             onClick={() => handleEditClick(notice)}
                             className="text-xs text-blue-600 font-medium hover:underline"
                           >
                             Edit
                           </button>
-                          {/* 🌟 삭제 버튼에 handleDeleteNotice 연결 */}
                           <button 
                             onClick={() => handleDeleteNotice(notice.id)}
                             className="text-xs text-red-400 font-medium hover:underline"
