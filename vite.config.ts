@@ -18,28 +18,28 @@ function figmaAssetResolver() {
 export default defineConfig({
   plugins: [
     figmaAssetResolver(),
-    // The React and Tailwind plugins are both required for Make, even if
-    // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
   ],
   resolve: {
     alias: {
-      // Alias @ to the src directory
       '@': path.resolve(__dirname, './src'),
     },
   },
-
-  // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
 
-  // 🌟 새롭게 추가된 빌드 최적화 옵션 (500kB 경고 해결)
+  // 🌟 고급 빌드 최적화: 파일 잘게 쪼개기 + 경고 한도 늘리기
   build: {
+    chunkSizeWarningLimit: 1000, // 기본 500kB 경고 기준을 1000kB(1MB)로 상향 조정
     rollupOptions: {
       output: {
-        manualChunks: (id: string) => {
+        manualChunks(id: string) {
           if (id.includes('node_modules')) {
-            return 'vendor'; // 외부 라이브러리들을 'vendor'라는 별도의 덩어리로 분리합니다.
+            // 용량이 큰 라이브러리들을 각각 별도의 파일로 쪼개줍니다.
+            if (id.includes('lucide-react')) return 'lucide-icons';
+            if (id.includes('@supabase')) return 'supabase';
+            if (id.includes('react')) return 'react-vendor';
+            return 'vendor'; // 나머지는 묶음
           }
         }
       }
