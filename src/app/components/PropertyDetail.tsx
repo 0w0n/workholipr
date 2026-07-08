@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; // 🌟 useEffect 추가
 import { useNavigate } from 'react-router';
+import { supabase } from '../../supabase'; // 🌟 Supabase 클라이언트 import (상대 경로 확인 필요)
 import {
   ChevronLeft,
   Heart,
@@ -16,7 +17,6 @@ import {
   Pin,
   ChevronRight,
 } from 'lucide-react';
-import { MOCK_NOTICES } from '../data/notices';
 
 const HOTEL_IMAGES = [
   "https://images.unsplash.com/photo-1769428003672-296f923d19b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGV4dGVyaW9yJTIwcG9vbHxlbnwxfHx8fDE3NzgyMzcwNjV8MA&ixlib=rb-4.1.0&q=80&w=1080",
@@ -31,20 +31,53 @@ const AMENITIES = [
   { icon: Wind, label: 'AC' },
 ];
 
+// 🌟 정의된 Notice 인터페이스 (선택 사항, 자바스크립트 환경이어도 무방)
+interface NoticeType {
+  id: number;
+  title: string;
+  content: string;
+  category: string;
+  is_pinned: boolean;
+  created_at: string;
+}
+
 export function PropertyDetail() {
   const navigate = useNavigate();
   const [activeImage, setActiveImage] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
+  
+  // 🌟 실제 공지사항 데이터를 담을 상태 변수 추가
+  const [notices, setNotices] = useState<NoticeType[]>([]);
+
+  // 🌟 Supabase에서 공지사항을 상단 고정 및 최신순으로 가져오는 함수
+  const fetchNotices = async () => {
+    const { data, error } = await supabase
+      .from('Notice')
+      .select('*')
+      .order('is_pinned', { ascending: false }) // 중요 공지 우선
+      .order('created_at', { ascending: false }) // 최신순 정렬
+      .limit(5); // 상세 페이지에는 최근 5개만 노출되도록 제한 (원하는 개수로 수정 가능)
+
+    if (error) {
+      console.error('공지사항 불러오기 에러:', error);
+    } else if (data) {
+      setNotices(data);
+    }
+  };
+
+  // 🌟 화면이 처음 켜질 때 자동으로 불러오기
+  useEffect(() => {
+    fetchNotices();
+  }, []);
 
   return (
-    // 🌟 수정 포인트 1: 최상위 컨테이너는 flex-col로 세로로 쌓고, 자체 스크롤을 막습니다(overflow-hidden)
     <div className="flex-1 flex flex-col bg-gray-50 relative overflow-hidden sm:rounded-b-[40px]">
       
-      {/* 🌟 수정 포인트 2: 내용 영역을 따로 묶어서 이곳에만 스크롤(overflow-y-auto)을 줍니다 */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide">
+      {/* 내용 영역 (스크롤 가능) */}
+      <div className="flex-1 overflow-y-auto scrollbar-hide pb-6">
         
         {/* Header & Image Gallery */}
-        <div className="relative h-80 bg-gray-200 shrink-0">
+        <div className="relative h-80 bg-white shrink-0"> {/* 미세 회색선 방지를 위해 bg-white로 수정 */}
           <img 
             src={HOTEL_IMAGES[activeImage]} 
             alt="Hotel" 
@@ -85,7 +118,7 @@ export function PropertyDetail() {
         </div>
 
         {/* Content Body */}
-        <div className="bg-white -mt-6 rounded-t-3xl relative px-6 pt-8 pb-12 min-h-[500px]">
+        <div className="bg-white -mt-6 rounded-t-3xl relative px-6 pt-8 pb-12 min-h-[500px]"> {/* 하단 여백 채우기 위해 pb-12로 수정 */}
           {/* Title & Rating */}
           <div className="flex justify-between items-start mb-2">
             <h1 className="text-2xl font-bold text-gray-900 leading-tight w-3/4">
@@ -155,28 +188,36 @@ export function PropertyDetail() {
               <h2 className="text-lg font-bold text-gray-900">Notices</h2>
             </div>
             <div className="space-y-2">
-              {MOCK_NOTICES.map((notice) => (
+              {/* 🌟 MOCK_NOTICES 대신 실제 데이터베이스에서 가져온 notices 배열을 순회합니다 */}
+              {notices.map((notice) => (
                 <button
                   key={notice.id}
                   onClick={() => navigate(`/notice/${notice.id}`)}
                   className="w-full flex items-center justify-between bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-left hover:bg-blue-50 hover:border-blue-100 transition-all active:scale-95"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    {notice.isPinned && <Pin size={13} className="text-blue-500 fill-blue-500 shrink-0" />}
+                    {/* 🌟 컬럼명 매핑 수정: notice.isPinned ➡️ notice.is_pinned */}
+                    {notice.is_pinned && <Pin size={13} className="text-blue-500 fill-blue-500 shrink-0" />}
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-900 truncate">{notice.title}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{notice.date}</p>
+                      {/* 🌟 날짜 포맷 수정: notice.date ➡️ DB 타임스탬프를 로컬 날짜 문자열로 변환 */}
+                      <p className="text-xs text-gray-400 mt-0.5">{new Date(notice.created_at).toLocaleDateString()}</p>
                     </div>
                   </div>
-                  <ChevronRight size={13} className="text-gray-400 shrink-0 ml-2" />
+                  <ChevronRight size={16} className="text-gray-400 shrink-0 ml-2" />
                 </button>
               ))}
+
+              {/* 공지사항이 하나도 없는 경우 예외 처리 */}
+              {notices.length === 0 && (
+                <p className="text-xs text-gray-400 text-center py-4">등록된 공지사항이 없습니다.</p>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* 🌟 수정 포인트 3: 스크롤 영역 밖으로 버튼 바를 꺼냈습니다. 공간을 무조건 차지하도록 shrink-0 부여 */}
+      {/* 하단 고정 버튼 바 */}
       <div className="bg-white border-t border-gray-100 px-4 py-4 flex items-center gap-3 z-10 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] shrink-0 w-full sm:rounded-b-[40px]">
         <button
           onClick={() => navigate('/mybookings')}
