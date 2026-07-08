@@ -41,7 +41,7 @@ export function PropertyDetail() {
     <div className="flex-1 flex flex-col bg-gray-50 relative overflow-hidden sm:rounded-b-[40px]">
       
       {/* 🌟 수정 포인트 2: 내용 영역을 따로 묶어서 이곳에만 스크롤(overflow-y-auto)을 줍니다 */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide pb-6">
+      <div className="flex-1 overflow-y-auto scrollbar-hide">
         
         {/* Header & Image Gallery */}
         <div className="relative h-80 bg-gray-200 shrink-0">
@@ -85,7 +85,7 @@ export function PropertyDetail() {
         </div>
 
         {/* Content Body */}
-        <div className="bg-white -mt-6 rounded-t-3xl relative px-6 pt-8 pb-4 min-h-[500px]">
+        <div className="bg-white -mt-6 rounded-t-3xl relative px-6 pt-8 pb-12 min-h-[500px]">
           {/* Title & Rating */}
           <div className="flex justify-between items-start mb-2">
             <h1 className="text-2xl font-bold text-gray-900 leading-tight w-3/4">
