@@ -168,7 +168,7 @@ export function PropertyDetail() {
                       <p className="text-xs text-gray-400 mt-0.5">{notice.date}</p>
                     </div>
                   </div>
-                  <ChevronRight size={16} className="text-gray-400 shrink-0 ml-2" />
+                  <ChevronRight size={13} className="text-gray-400 shrink-0 ml-2" />
                 </button>
               ))}
             </div>
