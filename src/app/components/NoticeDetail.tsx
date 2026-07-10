@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ChevronLeft, Pin, Calendar, Tag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pin, Calendar, Tag } from 'lucide-react';
 import { supabase } from '../../supabase';
 
 const CATEGORY_STYLE: Record<string, { label: string; className: string }> = {
@@ -17,26 +17,54 @@ export function NoticeDetail() {
   const [notice, setNotice] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // 이전 글, 다음 글의 ID를 기억할 상태 변수 추가
+  const [prevNoticeId, setPrevNoticeId] = useState<string | null>(null);
+  const [nextNoticeId, setNextNoticeId] = useState<string | null>(null);
+
   // Supabase 연동: URL의 id와 일치하는 데이터 1개 불러오기
   useEffect(() => {
     const fetchNoticeDetail = async () => {
       setIsLoading(true);
-      const { data, error } = await supabase
+
+      // 1. 현재 화면에 띄울 공지사항 데이터 불러오기
+      const { data: currentData, error: currentError } = await supabase
         .from('Notice')
         .select('*')
         .eq('id', id)
         .single();
 
-      if (error) {
-        console.error('공지사항 세부 정보 불러오기 에러:', error);
-      } else if (data) {
-        setNotice(data);
+      if (currentError) {
+        console.error('공지사항 불러오기 에러:', currentError);
+        setIsLoading(false);
+        return;
       }
+      setNotice(currentData);
+
+      // 2. 전체 공지사항 ID 목록을 (목록 화면과 완벽히 똑같은 정렬 기준으로) 불러오기
+      const { data: allData, error: allError } = await supabase
+        .from('Notice')
+        .select('id')
+        .order('is_pinned', { ascending: false }) // 고정글 우선
+        .order('created_at', { ascending: false }); // 최신순
+
+      if (!allError && allData) {
+        // 현재 보고 있는 공지사항이 전체 목록 중 몇 번째(Index)인지 찾기
+        const currentIndex = allData.findIndex(n => n.id.toString() === id);
+
+        if (currentIndex !== -1) {
+          // 다음 글(위쪽/더 최신): 현재 인덱스보다 1 작을 때
+          setNextNoticeId(currentIndex > 0 ? allData[currentIndex - 1].id.toString() : null);
+          
+          // 이전 글(아래쪽/더 오래됨): 현재 인덱스보다 1 클 때
+          setPrevNoticeId(currentIndex < allData.length - 1 ? allData[currentIndex + 1].id.toString() : null);
+        }
+      }
+
       setIsLoading(false);
     };
 
     fetchNoticeDetail();
-  }, [id]);
+  }, [id]); // 주소(id)가 바뀔 때마다 useEffect가 다시 실행되도록 의존성 배열에 id를 넣습니다.
 
   // 로딩 중일 때 보여줄 UI (기존 레이아웃 톤 앤 매너 유지)
   if (isLoading) {
@@ -117,13 +145,28 @@ export function NoticeDetail() {
           </p>
         </div>
 
-        {/* Back button */}
-        <button
-          onClick={() => navigate('/property')}
-          className="w-full bg-white border border-gray-200 text-gray-700 font-semibold py-3.5 rounded-2xl transition hover:bg-gray-50 active:scale-95 text-sm"
-        >
-          Back to Property
-        </button>
+        {/* 🌟 수정된 하단 이동 버튼 영역 */}
+        <div className="flex gap-3 pt-2">
+          {/* 이전 글 버튼 */}
+          <button
+            onClick={() => prevNoticeId && navigate(`/notice/${prevNoticeId}`)}
+            disabled={!prevNoticeId} // 이전 글이 없으면(가장 마지막 글이면) 버튼 비활성화
+            className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-200 text-gray-700 font-semibold py-3.5 rounded-2xl transition hover:bg-gray-50 active:scale-95 text-sm disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <ChevronLeft size={18} />
+            이전 공지
+          </button>
+          
+          {/* 다음 글 버튼 */}
+          <button
+            onClick={() => nextNoticeId && navigate(`/notice/${nextNoticeId}`)}
+            disabled={!nextNoticeId} // 다음 글이 없으면(가장 첫 번째 글이면) 버튼 비활성화
+            className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-200 text-gray-700 font-semibold py-3.5 rounded-2xl transition hover:bg-gray-50 active:scale-95 text-sm disabled:opacity-40 disabled:pointer-events-none"
+          >
+            다음 공지
+            <ChevronRight size={18} />
+          </button>
+        </div>
       </div>
     </div>
   );
