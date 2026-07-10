@@ -28,22 +28,16 @@ const HOTEL_IMAGES = [
   "https://images.unsplash.com/photo-1777474319759-4aa29363aeda?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGJhdGhyb29tfGVufDF8fHx8MTc3ODIzNzA2NXww&ixlib=rb-4.1.0&q=80&w=1080"
 ];
 
-const AMENITIES = [ // 편의시설 아이콘 & 설명
-  // 🏠 주 (住) - 메인 테마 블루 (가장 기본이 되는 숙박 컨디션)
-  { icon: Luggage, label: 'Luggage Storage', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
-  { icon: Bath, label: 'Shower', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
-  { icon: BedDouble, label: 'Double Mattress', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
-  { icon: Wifi, label: 'Free Wifi', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
-
-  // 🍳 식 (食) & 🧺 의 (衣) - 무채색 (메인 컬러를 방해하지 않는 모던한 쿨그레이)
-  { icon: Utensils, label: 'Meals on Request', color: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
-  { icon: WashingMachine, label: 'Washing Machine', color: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
-
-  // ❄️ 냉방 - 블루 톤의 연장선에 있는 시원한 청록빛 (Cyan/Sky)
-  { icon: AirVent, label: 'AC', color: 'bg-cyan-50 text-cyan-500 hover:bg-cyan-100' },
-
-  // 🔥 난방 - 강렬한 레드를 뺀, 은은하고 따뜻한 온돌 느낌의 코랄/웜톤
-  { icon: Heater, label: 'Heating', color: 'bg-orange-50 text-orange-500 hover:bg-orange-100' },
+// 리뷰 매핑을 위해 각 편의시설에 고유 id 추가
+const AMENITIES = [
+  { id: 'luggage', icon: Luggage, label: 'Luggage Storage', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { id: 'shower',  icon: Bath, label: 'Shower', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { id: 'bed',     icon: BedDouble, label: 'Double Mattress', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { id: 'wifi',    icon: Wifi, label: 'Free Wifi', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { id: 'meals',   icon: Utensils, label: 'Meals on Request', color: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
+  { id: 'washing', icon: WashingMachine, label: 'Washing Machine', color: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
+  { id: 'ac',      icon: AirVent, label: 'AC', color: 'bg-cyan-50 text-cyan-500 hover:bg-cyan-100' },
+  { id: 'heater',  icon: Heater, label: 'Heating', color: 'bg-orange-50 text-orange-500 hover:bg-orange-100' },
 ];
 
 // 🌟 정의된 Notice 인터페이스 (선택 사항, 자바스크립트 환경이어도 무방)
@@ -61,14 +55,19 @@ export function PropertyDetail() {
   const [activeImage, setActiveImage] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   
-  // 🌟 실제 공지사항 데이터를 담을 상태 변수 추가
+  // 실제 공지사항 데이터를 담을 상태 변수 추가
   const [notices, setNotices] = useState<NoticeType[]>([]);
 
-  // 🌟 페이지네이션 상태
+  // 페이지네이션 상태
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 3; // 한 페이지당 3개씩 표시
 
-  // 🌟 Supabase에서 공지사항을 상단 고정 및 최신순으로 가져오는 함수
+  // 실제 리뷰 데이터를 담을 상태 변수 추가
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [averageRating, setAverageRating] = useState(0.0);
+  const [totalReviews, setTotalReviews] = useState(0);
+
+  // Supabase에서 공지사항을 상단 고정 및 최신순으로 가져오는 함수
   const fetchNotices = async () => {
     const { data, error } = await supabase
       .from('Notice')
@@ -83,12 +82,39 @@ export function PropertyDetail() {
     }
   };
 
-  // 🌟 화면이 처음 켜질 때 자동으로 불러오기
+  // Supabase에서 리뷰 데이터를 가져오고 평균 평점을 계산하는 함수
+  const fetchReviews = async () => {
+    const { data, error } = await supabase
+      .from('Review')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('리뷰 불러오기 에러:', error);
+      return;
+    }
+
+    if (data) {
+      setReviews(data);
+      setTotalReviews(data.length);
+      
+      if (data.length > 0) {
+        const sum = data.reduce((acc, current) => acc + current.rating, 0);
+        const avg = sum / data.length;
+        setAverageRating(Number(avg.toFixed(1)));
+      } else {
+        setAverageRating(0.0);
+      }
+    }
+  };
+
+  // 화면이 처음 켜질 때 자동으로 불러오기
   useEffect(() => {
     fetchNotices();
+    fetchReviews();
   }, []);
 
-  // 🌟 현재 페이지에 해당하는 3개의 공지사항 계산
+  // 현재 페이지에 해당하는 3개의 공지사항 계산
   const totalPages = Math.ceil(notices.length / ITEMS_PER_PAGE);
   const currentNotices = notices.slice(
     (currentPage - 1) * ITEMS_PER_PAGE, 
@@ -148,9 +174,12 @@ export function PropertyDetail() {
             <h1 className="text-2xl font-bold text-gray-900 leading-tight w-3/4">
               Won's Guesthouse
             </h1>
-            <div className="flex items-center bg-blue-50 px-2 py-1 rounded-lg">
+            {/* 동적 평점 연동 */}
+            <div className="flex items-center bg-blue-50 px-2 py-1 rounded-lg shrink-0">
               <Star size={16} className="text-blue-600 fill-blue-600 mr-1" />
-              <span className="font-semibold text-blue-600 text-sm">4.9</span>
+              <span className="font-semibold text-blue-600 text-sm">
+                {totalReviews > 0 ? averageRating.toFixed(1) : '0.0'}
+              </span>
             </div>
           </div>
 
@@ -158,6 +187,9 @@ export function PropertyDetail() {
           <div className="flex items-center text-gray-500 mb-6 text-sm">
             <MapPin size={16} className="mr-1" />
             <span>Kanagawa, Japan</span>
+            <span className="mx-2">•</span>
+            {/* 리뷰 개수 연동 (렌더링 에러 방지 처리) */}
+            <span className="text-gray-600 font-medium">{`리뷰 ${totalReviews}개`}</span>
             <span className="mx-2">•</span>
             <span className="underline cursor-pointer text-blue-600">View Map</span>
           </div>
@@ -195,22 +227,82 @@ export function PropertyDetail() {
             </div>
           </div>
           
-          {/* Review Highlights */}
+          {/* Dynamic Review Highlights 교체 */}
           <div className="mb-8">
-            <h2 className="text-lg font-bold text-gray-900 mb-4">Reviews</h2>
-            <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-8 h-8 bg-gray-300 rounded-full overflow-hidden">
-                  <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9maWxlfGVufDF8fHx8MTc3ODIzOTkwM3ww&ixlib=rb-4.1.0&q=80&w=150" alt="User" />
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-gray-900">Guest Reviews</h2>
+            </div>
+
+            {/* 평점 요약 대시보드 카드 */}
+            {totalReviews > 0 && (
+              <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 mb-4 flex items-center gap-5">
+                <div className="text-center border-r border-gray-200 pr-5 shrink-0">
+                  <p className="text-3xl font-extrabold text-gray-900">{averageRating.toFixed(1)}</p>
+                  <p className="text-[10px] text-gray-400 mt-1 font-medium">전체 평점</p>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">Sarah M.</p>
-                  <div className="flex gap-0.5">
-                    {[1,2,3,4,5].map(i => <Star key={i} size={10} className="text-yellow-400 fill-yellow-400" />)}
+                <div className="min-w-0">
+                  <div className="flex gap-0.5 text-yellow-400 mb-1">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star 
+                        key={s} 
+                        size={14} 
+                        className={s <= Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-gray-200 fill-gray-200"} 
+                      />
+                    ))}
                   </div>
+                  <p className="text-xs text-gray-500 leading-snug truncate">
+                    방문객들이 직접 남긴 소중한 숙박 후기입니다.
+                  </p>
                 </div>
               </div>
-              <p className="text-gray-600 text-xs italic">"Absolutely wonderful stay! The pool area is breathtaking and the staff was incredibly accommodating."</p>
+            )}
+
+            {/* 실제 리뷰 개별 리스트 */}
+            <div className="space-y-3">
+              {reviews.map((review) => (
+                <div key={review.id} className="border border-gray-100 bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
+                  <div className="flex justify-between items-center">
+                    <div className="flex gap-0.5 text-yellow-400">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star 
+                          key={s} 
+                          size={12} 
+                          className={s <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-gray-100 fill-gray-100"} 
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[10px] text-gray-400">
+                      {new Date(review.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">
+                    {review.content}
+                  </p>
+
+                  {/* 좋았던 시설 태그 연동 */}
+                  {review.highlighted_amenities && review.highlighted_amenities.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {review.highlighted_amenities.map((itemId: string) => {
+                        const amenity = AMENITIES.find(a => a.id === itemId);
+                        if (!amenity) return null;
+                        return (
+                          <span key={itemId} className="inline-flex items-center gap-1 text-[10px] font-semibold bg-blue-50/60 text-blue-600 px-2 py-0.5 rounded-full">
+                            <amenity.icon size={10} strokeWidth={2} />
+                            {amenity.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {reviews.length === 0 && (
+                <p className="text-xs text-gray-400 text-center py-8 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+                  아직 작성된 리뷰가 없습니다.
+                </p>
+              )}
             </div>
           </div>
 
