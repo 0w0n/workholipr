@@ -20,6 +20,7 @@ import {
   Bell,
   Pin,
   ChevronRight,
+  X, // 닫기 버튼용 아이콘
 } from 'lucide-react';
 
 const HOTEL_IMAGES = [
@@ -121,6 +122,9 @@ export function PropertyDetail() {
     currentPage * ITEMS_PER_PAGE
   );
 
+  // 지도를 보여줄지 말지 결정하는 상태 변수 추가
+  const [showMap, setShowMap] = useState(false);
+
   return (
     <div className="flex-1 flex flex-col bg-gray-50 relative overflow-hidden sm:rounded-b-[40px]">
       {/* 내용 영역 (스크롤 가능) */}
@@ -186,12 +190,18 @@ export function PropertyDetail() {
           {/* Location */}
           <div className="flex items-center text-gray-500 mb-6 text-sm">
             <MapPin size={16} className="mr-1" />
-            <span>Kanagawa, Japan</span>
+            {/* 🌟 상세 지역명 반영 */}
+            <span>Tama-ku, Kawasaki, Japan</span>
             <span className="mx-2">•</span>
-            {/* 리뷰 개수 연동 (렌더링 에러 방지 처리) */}
             <span className="text-gray-600 font-medium">{`리뷰 ${totalReviews}개`}</span>
             <span className="mx-2">•</span>
-            <span className="underline cursor-pointer text-blue-600">View Map</span>
+            {/* 🌟 클릭 시 showMap을 true로 바꾸는 버튼으로 변경 */}
+            <button 
+              onClick={() => setShowMap(true)} 
+              className="underline cursor-pointer text-blue-600 hover:text-blue-800 transition-colors"
+            >
+              View Map
+            </button>
           </div>
 
           {/* Description */}
@@ -380,6 +390,55 @@ export function PropertyDetail() {
           날짜 선택
         </button>
       </div>
+
+        {/* 🌟 신설: 지도 모달 팝업 영역 */}
+        {showMap && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-5 bg-black/60 backdrop-blur-sm transition-opacity sm:rounded-b-[40px]">
+            <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden relative shadow-2xl animate-in fade-in zoom-in duration-200">
+              
+              {/* 팝업 헤더 */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                <h3 className="text-lg font-bold text-gray-900">Location</h3>
+                <button 
+                  onClick={() => setShowMap(false)} 
+                  className="p-2 -mr-2 rounded-full hover:bg-gray-100 text-gray-500 transition active:scale-95"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              
+              {/* 구글 맵 iframe 삽입 */}
+            <div className="w-full h-[350px] bg-gray-100 relative">
+              <iframe
+                {/* 띄어쓰기와 일본어 오류를 방지하기 위해 템플릿 리터럴과 encodeURIComponent 사용 */}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                  '〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園'
+                )}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen={false}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="absolute inset-0"
+              ></iframe>
+            </div>
+            
+            {/* 하단 주소 표시 */}
+            <div className="p-4 bg-gray-50">
+              <p className="text-sm font-medium text-gray-700 flex items-start gap-2">
+                <MapPin size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                <span className="leading-snug">
+                  〒214-0014 <br />
+                  Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 <br />
+                  スカイコート向ヶ丘遊園
+                </span>
+              </p>
+            </div>
+              
+            </div>
+          </div>
+        )}
 
     </div>
   );
