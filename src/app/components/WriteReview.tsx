@@ -2,12 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { supabase } from '../../supabase';
 import { 
-  ChevronLeft, Star, Send, Loader2, 
+  ChevronLeft, Star, Send, Loader2, Trash2,
   Luggage, Utensils, Bath, BedDouble, Wifi, AirVent, Heater, WashingMachine 
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-// 🌟 PropertyDetail과 동일한 8개의 편의시설로 업데이트
 const AMENITIES = [
   { id: 'luggage', icon: Luggage,        label: 'Luggage Storage' },
   { id: 'shower',  icon: Bath,           label: 'Shower' },
@@ -36,22 +35,39 @@ export function WriteReview() {
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [content, setContent] = useState('');
   
-  // 🌟 실전용 상태: 예약 정보 저장 및 제출 중(로딩) 상태
   const [bookingInfo, setBookingInfo] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // 🌟 작성 모드(false)와 수정 모드(true)를 구분하는 상태
+  const [isEdit, setIsEdit] = useState(false);
 
-  // 🌟 페이지 진입 시, 해당 리뷰를 작성할 예약 정보를 DB에서 불러옵니다
   useEffect(() => {
-    const fetchBooking = async () => {
-      const { data, error } = await supabase
+    const fetchData = async () => {
+      // 1. 예약 정보 조회
+      const { data: bData } = await supabase
         .from('bookings')
         .select('*')
         .eq('id', id)
         .single();
-        
-      if (data) setBookingInfo(data);
+      if (bData) setBookingInfo(bData);
+
+      // 2. 이미 작성된 리뷰가 있는지 확인 (.maybeSingle()은 데이터가 없어도 에러를 내지 않습니다)
+      const { data: rData, error: rError } = await supabase
+        .from('Review')
+        .select('*')
+        .eq('booking_id', id)
+        .maybeSingle();
+
+      if (rData) {
+        // 🌟 기존 리뷰 데이터가 존재하면 입력창에 값을 채우고 수정 모드로 전환
+        setRating(rData.rating);
+        setContent(rData.content);
+        setSelectedAmenities(rData.highlighted_amenities || []);
+        setIsEdit(true);
+      }
     };
-    if (id) fetchBooking();
+
+    if (id) fetchData();
   }, [id]);
 
   const toggleAmenity = (amenityId: string) => {
@@ -62,6 +78,28 @@ export function WriteReview() {
     );
   };
 
+  // 🌟 리뷰 삭제 함수
+  const handleDelete = async () => {
+    if (!window.confirm('정말 이 리뷰를 삭제하시겠습니까?')) return;
+
+    setIsSubmitting(true);
+    const { error } = await supabase
+      .from('Review')
+      .delete()
+      .eq('booking_id', id);
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error('리뷰 삭제 에러:', error);
+      toast.error('리뷰 삭제에 실패했습니다.');
+      return;
+    }
+
+    toast.success('리뷰가 삭제되었습니다.');
+    setTimeout(() => navigate('/mybookings'), 1500);
+  };
+
+  // 🌟 리뷰 등록 및 수정 등록 함수
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (rating === 0) {
@@ -73,31 +111,50 @@ export function WriteReview() {
       return;
     }
 
-    // 🌟 제출 시작: 로딩 상태 ON
     setIsSubmitting(true);
 
-    // 🌟 Supabase 'Review' 테이블에 실제 데이터 Insert
-    const { error } = await supabase
-      .from('Review') // DB에 만들어둔 리뷰 테이블 이름에 맞게 수정하세요 (예: reviews)
-      .insert([
-        {
-          booking_id: id,
+    if (isEdit) {
+      // 🌟 수정 모드일 때는 UPDATE 실행
+      const { error } = await supabase
+        .from('Review')
+        .update({
           rating: rating,
           content: content,
-          highlighted_amenities: selectedAmenities, // 배열 형태로 저장 (DB 컬럼이 text[] 또는 jsonb 이어야 함)
-        }
-      ]);
+          highlighted_amenities: selectedAmenities,
+        })
+        .eq('booking_id', id);
 
-    setIsSubmitting(false); // 로딩 상태 OFF
+      setIsSubmitting(false);
 
-    if (error) {
-      console.error('리뷰 등록 에러:', error);
-      toast.error('리뷰 등록에 실패했습니다. 다시 시도해주세요.');
-      return;
+      if (error) {
+        console.error('리뷰 수정 에러:', error);
+        toast.error('리뷰 수정에 실패했습니다.');
+        return;
+      }
+      toast.success('리뷰가 수정되었습니다!');
+    } else {
+      // 🌟 신규 작성 모드일 때는 INSERT 실행
+      const { error } = await supabase
+        .from('Review')
+        .insert([
+          {
+            booking_id: id,
+            rating: rating,
+            content: content,
+            highlighted_amenities: selectedAmenities,
+          }
+        ]);
+
+      setIsSubmitting(false);
+
+      if (error) {
+        console.error('리뷰 등록 에러:', error);
+        toast.error('리뷰 등록에 실패했습니다.');
+        return;
+      }
+      toast.success('리뷰가 성공적으로 등록되었습니다!');
     }
 
-    toast.success('리뷰가 성공적으로 등록되었습니다!');
-    // 🌟 이전 코드에 맞추어 /mybookings 라우터로 통일
     setTimeout(() => navigate('/mybookings'), 1500);
   };
 
@@ -105,7 +162,7 @@ export function WriteReview() {
 
   return (
     <div className="flex-1 flex flex-col bg-gray-50 overflow-hidden">
-      {/* Header */}
+      {/* Header (수정 모드에 따라 타이틀 분기) */}
       <div className="bg-white px-4 py-4 flex items-center gap-3 border-b border-gray-100 sticky top-0 z-10 pt-10 sm:pt-4">
         <button
           onClick={() => navigate('/mybookings')}
@@ -113,7 +170,9 @@ export function WriteReview() {
         >
           <ChevronLeft size={24} className="text-gray-900" />
         </button>
-        <h1 className="text-lg font-bold text-gray-900">리뷰 작성</h1>
+        <h1 className="text-lg font-bold text-gray-900">
+          {isEdit ? '리뷰 수정' : '리뷰 작성'}
+        </h1>
       </div>
 
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto scrollbar-hide pb-20">
@@ -122,11 +181,9 @@ export function WriteReview() {
           {/* Hotel Info */}
           <div className="bg-white rounded-3xl border border-gray-100 shadow-sm px-5 py-4">
             <div className="flex justify-between items-start mb-1">
-              {/* 취약점 1 해결: 문자열 하나로 묶기 */}
               <p className="text-xs text-gray-400">{`예약 #${id?.padStart(4, '0')}`}</p>
               {bookingInfo && (
                 <span className="text-[10px] font-semibold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full">
-                  {/* 취약점 2 해결: 문자열 하나로 묶기 */}
                   {`${bookingInfo.check_in} ~ ${bookingInfo.check_out}`}
                 </span>
               )}
@@ -218,7 +275,6 @@ export function WriteReview() {
               rows={5}
               className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all resize-none leading-relaxed"
             />
-            {/* 취약점 3 해결: 문자열 하나로 묶기 */}
             <p className={`text-right text-xs mt-2 font-medium ${content.length < 10 ? 'text-gray-400' : 'text-blue-500'}`}>
               {`${content.length}자`}
             </p>
@@ -226,25 +282,60 @@ export function WriteReview() {
 
         </div>
 
-        {/* Submit Button */}
+        {/* 🌟 하단 버튼 영역: 수정 모드일 때와 작성 모드일 때 분기 연동 */}
         <div className="px-5 pb-8 pt-2">
-          <button
-            type="submit"
-            disabled={isSubmitting} // 🌟 로딩 중일 때는 버튼 비활성화 (중복 클릭 방지)
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-98 flex items-center justify-center gap-2 text-sm disabled:opacity-70 disabled:pointer-events-none"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 size={18} className="animate-spin" />
-                처리 중...
-              </>
-            ) : (
-              <>
-                <Send size={16} />
-                리뷰 등록하기
-              </>
-            )}
-          </button>
+          {isEdit ? (
+            <div className="flex gap-3">
+              {/* 리뷰 삭제 버튼 */}
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={isSubmitting}
+                className="flex-1 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 font-semibold py-4 rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+              >
+                <Trash2 size={16} />
+                리뷰 삭제
+              </button>
+              
+              {/* 리뷰 수정 버튼 */}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-95 flex items-center justify-center gap-2 text-sm disabled:opacity-70"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    수정 중...
+                  </>
+                ) : (
+                  <>
+                    <Send size={16} />
+                    리뷰 수정하기
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            /* 기존 신규 등록 버튼 구조 유지 */
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-98 flex items-center justify-center gap-2 text-sm disabled:opacity-70"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  처리 중...
+                </>
+              ) : (
+                <>
+                  <Send size={16} />
+                  리뷰 등록하기
+                </>
+              )}
+            </button>
+          )}
         </div>
       </form>
     </div>

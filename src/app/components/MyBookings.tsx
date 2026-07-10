@@ -14,6 +14,8 @@ type Booking = {
   guests: number;
   total: number;
   status: BookingStatus;
+
+  Review?: { id: number }[];
 };
 
 
@@ -37,7 +39,8 @@ export function MyBookings() {
       // 2. Supabase에서 데이터 조회
       const { data, error } = await supabase
         .from('bookings')
-        .select('*')
+        .select(`*, Review ( id ) `)
+        //예약과 연결된 리뷰의 id가 있는지 관계 테이블을 같이 엮어서 가져옵니다
         .eq('user_id', user.id) // 본인 예약만 조회
         .order('created_at', { ascending: false });
 
@@ -126,19 +129,32 @@ export function MyBookings() {
                     <p className="text-xs text-gray-400">총 결제 금액</p>
                     <p className="text-lg font-bold text-blue-600">{booking.total}</p>
                   </div>
-                  {booking.status === 'confirmed' && (
+                  
+                  {/* 🌟 버튼 그룹을 flex로 묶어 '예약 취소'와 '리뷰' 버튼이 나란히 정렬되도록 개선 */}
+                  <div className="flex items-center gap-2">
+                    
+                    {booking.status === 'confirmed' && (
                       <button
                         onClick={() => navigate(`/review/${booking.id}`)}
-                        className="text-xs font-semibold text-blue-600 border border-blue-200 px-4 py-2 rounded-xl hover:bg-blue-50 transition"
+                        className={`text-xs font-semibold border 
+                          px-4 py-2 rounded-xl transition ${
+                          /* 🌟 리뷰가 배열로 존재하고 길이가 0보다 크면(작성된 리뷰가 있으면) 회색 테마, 없으면 파란색 테마 */
+                          booking.Review && booking.Review.length > 0
+                            ? 'text-gray-600 border-gray-200 hover:bg-gray-100'
+                            : 'text-blue-600 border-blue-200 hover:bg-blue-50'
+                        }`}
                       >
-                        리뷰 작성
+                        {booking.Review && booking.Review.length > 0 ? '리뷰 수정' : '리뷰 작성'}
                       </button>
                     )}
-                  {booking.status !== 'cancelled' && (
-                    <button className="text-xs font-semibold text-red-400 border border-red-200 px-4 py-2 rounded-xl hover:bg-red-50 transition">
-                      예약 취소
-                    </button>
-                  )}
+
+                    {booking.status !== 'cancelled' && (
+                      <button className="text-xs font-semibold text-red-400 border border-red-200 px-4 py-2 rounded-xl hover:bg-red-50 transition">
+                        예약 취소
+                      </button>
+                    )}
+                    
+                  </div>
                 </div>
               </div>
             );
