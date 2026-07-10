@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ChevronLeft, Pin, Calendar, Tag } from 'lucide-react';
-import { MOCK_NOTICES } from '../data/notices';
+import { supabase } from '../../supabase';
 
 const CATEGORY_STYLE: Record<string, { label: string; className: string }> = {
   general:     { label: 'General',     className: 'bg-gray-100 text-gray-600' },
@@ -12,8 +12,43 @@ const CATEGORY_STYLE: Record<string, { label: string; className: string }> = {
 export function NoticeDetail() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const notice = MOCK_NOTICES.find((n) => n.id === Number(id));
+  
+  // 실제 데이터를 담을 상태와 로딩 상태 추가
+  const [notice, setNotice] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
+  // Supabase 연동: URL의 id와 일치하는 데이터 1개 불러오기
+  useEffect(() => {
+    const fetchNoticeDetail = async () => {
+      setIsLoading(true);
+      const { data, error } = await supabase
+        .from('Notice')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error) {
+        console.error('공지사항 세부 정보 불러오기 에러:', error);
+      } else if (data) {
+        setNotice(data);
+      }
+      setIsLoading(false);
+    };
+
+    fetchNoticeDetail();
+  }, [id]);
+
+  // 로딩 중일 때 보여줄 UI (기존 레이아웃 톤 앤 매너 유지)
+  if (isLoading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 gap-4">
+        <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+        <p className="text-gray-400 text-sm">Loading notice...</p>
+      </div>
+    );
+  }
+
+  // 기존과 동일한 예외 처리 (데이터가 없을 때)
   if (!notice) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 gap-4">
@@ -28,7 +63,8 @@ export function NoticeDetail() {
     );
   }
 
-  const category = CATEGORY_STYLE[notice.category];
+  // 카테고리 매핑 (데이터베이스 값과 연결)
+  const category = CATEGORY_STYLE[notice.category] || CATEGORY_STYLE['general'];
 
   return (
     <div className="flex-1 flex flex-col bg-gray-50 overflow-hidden">
@@ -46,8 +82,9 @@ export function NoticeDetail() {
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5 scrollbar-hide">
         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 space-y-4">
-          {/* Pinned badge */}
-          {notice.isPinned && (
+          
+          {/* Pinned badge (DB 컬럼명 notice.is_pinned 로 변경) */}
+          {notice.is_pinned && (
             <div className="flex items-center gap-1.5 text-blue-600">
               <Pin size={14} className="fill-blue-600" />
               <span className="text-xs font-semibold">Pinned</span>
@@ -67,14 +104,15 @@ export function NoticeDetail() {
             </span>
             <span className="flex items-center gap-1 text-xs text-gray-400">
               <Calendar size={12} />
-              {notice.date}
+              {/* 날짜 데이터를 보기 좋게 변환 */}
+              {new Date(notice.created_at).toLocaleDateString()}
             </span>
           </div>
 
           <hr className="border-gray-100" />
 
-          {/* Body */}
-          <p className="text-gray-600 text-sm leading-relaxed">
+          {/* Body (엔터 친 부분 줄바꿈을 위해 whitespace-pre-wrap 추가) */}
+          <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-wrap">
             {notice.content}
           </p>
         </div>
