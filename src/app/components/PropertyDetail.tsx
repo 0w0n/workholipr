@@ -6,11 +6,14 @@ import {
   Heart,
   Share2,
   Star,
-  MapPin,
-  Wifi,
-  Coffee,
-  Waves,
-  Wind,
+  MapPin, // 위치 아이콘
+  Wifi,  // 와이파이 
+  BedDouble, // 2인용 매트리스 
+  Luggage, // 짐 보관
+  Bath, // 샤워시설
+  Utensils, // 식사(요청 시)
+  AirVent, // 에어컨
+  Heater, // 난방 
   Calendar,
   Users,
   Bell,
@@ -24,11 +27,14 @@ const HOTEL_IMAGES = [
   "https://images.unsplash.com/photo-1777474319759-4aa29363aeda?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGJhdGhyb29tfGVufDF8fHx8MTc3ODIzNzA2NXww&ixlib=rb-4.1.0&q=80&w=1080"
 ];
 
-const AMENITIES = [
+const AMENITIES = [ // 편의시설 아이콘
+  { icon: Luggage, label: 'Luggage Storage' },
+  { icon: Utensils, label: 'Meals on Request' }, // 요청 시 식사 제공
+  { icon: Bath, label: 'Shower' },
+  { icon: BedDouble, label: 'Double Mattress' },
   { icon: Wifi, label: 'Free Wifi' },
-  { icon: Waves, label: 'Pool' },
-  { icon: Coffee, label: 'Breakfast' },
-  { icon: Wind, label: 'AC' },
+  { icon: AirVent, label: 'AC' },
+  { icon: Heater, label: 'Heating' },
 ];
 
 // 🌟 정의된 Notice 인터페이스 (선택 사항, 자바스크립트 환경이어도 무방)
@@ -150,13 +156,22 @@ export function PropertyDetail() {
           {/* Facilities */}
           <div className="mb-8">
             <h2 className="text-lg font-bold text-gray-900 mb-4">Facilities</h2>
-            <div className="flex justify-between">
+            {/* 🌟 기존 flex를 지우고 반응형 grid 레이아웃으로 변경 (기본 4열, 항목이 많으면 줄바꿈) */}
+            <div className="grid grid-cols-4 gap-y-5 gap-x-2">
               {AMENITIES.map((amenity, idx) => (
-                <div key={idx} className="flex flex-col items-center gap-2">
-                  <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600">
-                    <amenity.icon size={24} strokeWidth={1.5} />
+                <div 
+                  key={idx} 
+                  className="flex flex-col items-center gap-2 group cursor-pointer"
+                >
+                  {/* 아이콘 배경 상자: 호버 시 약간 커지고 배경색이 짙어지는 효과 추가 */}
+                  <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 transition-all duration-200 group-hover:scale-105 group-hover:bg-blue-100">
+                    <amenity.icon size={22} strokeWidth={1.8} />
                   </div>
-                  <span className="text-xs font-medium text-gray-600">{amenity.label}</span>
+        
+                  {/* 텍스트 폰트 스타일 미세 조정 */}
+                  <span className="text-[11px] font-medium text-gray-600 tracking-tight text-center">
+                    {amenity.label}
+                  </span>
                 </div>
               ))}
             </div>
