@@ -126,6 +126,14 @@ export function MyBookings() {
                     <p className="text-xs text-gray-400">총 결제 금액</p>
                     <p className="text-lg font-bold text-blue-600">{booking.total}</p>
                   </div>
+                  {booking.status === 'confirmed' && (
+                      <button
+                        onClick={() => navigate(`/review/${booking.id}`)}
+                        className="text-xs font-semibold text-blue-600 border border-blue-200 px-4 py-2 rounded-xl hover:bg-blue-50 transition"
+                      >
+                        리뷰 작성
+                      </button>
+                    )}
                   {booking.status !== 'cancelled' && (
                     <button className="text-xs font-semibold text-red-400 border border-red-200 px-4 py-2 rounded-xl hover:bg-red-50 transition">
                       예약 취소

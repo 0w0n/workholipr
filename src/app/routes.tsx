@@ -7,6 +7,7 @@ import { Booking } from "./components/Booking";
 import { Admin } from "./components/Admin";
 import { MyBookings } from "./components/MyBookings";
 import { NoticeDetail } from "./components/NoticeDetail";
+import { WriteReview } from "./components/WriteReview";
 
 export const router = createBrowserRouter([
   {
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: "admin", Component: Admin },
       { path: "mybookings", Component: MyBookings },
       { path: "notice/:id", Component: NoticeDetail },
+      { path: "review/:id", Component: WriteReview },
     ],
   },
 ]);
