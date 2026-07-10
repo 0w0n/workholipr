@@ -64,6 +64,10 @@ export function PropertyDetail() {
   // 🌟 실제 공지사항 데이터를 담을 상태 변수 추가
   const [notices, setNotices] = useState<NoticeType[]>([]);
 
+  // 🌟 페이지네이션 상태
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 3; // 한 페이지당 3개씩 표시
+
   // 🌟 Supabase에서 공지사항을 상단 고정 및 최신순으로 가져오는 함수
   const fetchNotices = async () => {
     const { data, error } = await supabase
@@ -71,8 +75,7 @@ export function PropertyDetail() {
       .select('*')
       .order('is_pinned', { ascending: false }) // 중요 공지 우선
       .order('created_at', { ascending: false }) // 최신순 정렬
-      .limit(5); // 상세 페이지에는 최근 5개만 노출되도록 제한 (원하는 개수로 수정 가능)
-
+ 
     if (error) {
       console.error('공지사항 불러오기 에러:', error);
     } else if (data) {
@@ -85,9 +88,15 @@ export function PropertyDetail() {
     fetchNotices();
   }, []);
 
+  // 🌟 현재 페이지에 해당하는 3개의 공지사항 계산
+  const totalPages = Math.ceil(notices.length / ITEMS_PER_PAGE);
+  const currentNotices = notices.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE, 
+    currentPage * ITEMS_PER_PAGE
+  );
+
   return (
     <div className="flex-1 flex flex-col bg-gray-50 relative overflow-hidden sm:rounded-b-[40px]">
-      
       {/* 내용 영역 (스크롤 가능) */}
       <div className="flex-1 overflow-y-auto scrollbar-hide pb-6">
         
@@ -137,7 +146,7 @@ export function PropertyDetail() {
           {/* Title & Rating */}
           <div className="flex justify-between items-start mb-2">
             <h1 className="text-2xl font-bold text-gray-900 leading-tight w-3/4">
-              The Emerald Luxury Resort & Spa
+              Won's Guesthouse
             </h1>
             <div className="flex items-center bg-blue-50 px-2 py-1 rounded-lg">
               <Star size={16} className="text-blue-600 fill-blue-600 mr-1" />
@@ -148,7 +157,7 @@ export function PropertyDetail() {
           {/* Location */}
           <div className="flex items-center text-gray-500 mb-6 text-sm">
             <MapPin size={16} className="mr-1" />
-            <span>Bali, Indonesia</span>
+            <span>Kanagawa, Japan</span>
             <span className="mx-2">•</span>
             <span className="underline cursor-pointer text-blue-600">View Map</span>
           </div>
@@ -211,32 +220,55 @@ export function PropertyDetail() {
               <Bell size={18} className="text-blue-600" />
               <h2 className="text-lg font-bold text-gray-900">Notices</h2>
             </div>
+            
             <div className="space-y-2">
-              {/* 🌟 MOCK_NOTICES 대신 실제 데이터베이스에서 가져온 notices 배열을 순회합니다 */}
-              {notices.map((notice) => (
+              {/* 🌟 4개씩 잘린 데이터(currentNotices)를 매핑하고, 클릭 시 지정된 라우터로 이동 */}
+              {currentNotices.map((notice) => (
                 <button
                   key={notice.id}
                   onClick={() => navigate(`/notice/${notice.id}`)}
                   className="w-full flex items-center justify-between bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-left hover:bg-blue-50 hover:border-blue-100 transition-all active:scale-95"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    {/* 🌟 컬럼명 매핑 수정: notice.isPinned ➡️ notice.is_pinned */}
                     {notice.is_pinned && <Pin size={13} className="text-blue-500 fill-blue-500 shrink-0" />}
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-900 truncate">{notice.title}</p>
-                      {/* 🌟 날짜 포맷 수정: notice.date ➡️ DB 타임스탬프를 로컬 날짜 문자열로 변환 */}
-                      <p className="text-xs text-gray-400 mt-0.5">{new Date(notice.created_at).toLocaleDateString()}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {new Date(notice.created_at).toLocaleDateString()}
+                      </p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-gray-400 shrink-0 ml-2" />
                 </button>
               ))}
 
-              {/* 공지사항이 하나도 없는 경우 예외 처리 */}
               {notices.length === 0 && (
                 <p className="text-xs text-gray-400 text-center py-4">등록된 공지사항이 없습니다.</p>
               )}
             </div>
+
+            {/* 🌟 페이지네이션 컨트롤러 */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 mt-5">
+                <button
+                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  disabled={currentPage === 1}
+                  className="p-1.5 rounded-full text-gray-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-400 transition-colors"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span className="text-xs font-semibold text-gray-500">
+                  <span className="text-blue-600">{currentPage}</span> / {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  disabled={currentPage === totalPages}
+                  className="p-1.5 rounded-full text-gray-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-400 transition-colors"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
