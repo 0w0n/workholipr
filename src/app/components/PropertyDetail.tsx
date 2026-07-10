@@ -14,6 +14,7 @@ import {
   Utensils, // 식사(요청 시)
   AirVent, // 에어컨
   Heater, // 난방 
+  WashingMachine, // 세탁기
   Calendar,
   Users,
   Bell,
@@ -27,14 +28,22 @@ const HOTEL_IMAGES = [
   "https://images.unsplash.com/photo-1777474319759-4aa29363aeda?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGJhdGhyb29tfGVufDF8fHx8MTc3ODIzNzA2NXww&ixlib=rb-4.1.0&q=80&w=1080"
 ];
 
-const AMENITIES = [ // 편의시설 아이콘
-  { icon: Luggage, label: 'Luggage Storage' },
-  { icon: Utensils, label: 'Meals on Request' }, // 요청 시 식사 제공
-  { icon: Bath, label: 'Shower' },
-  { icon: BedDouble, label: 'Double Mattress' },
-  { icon: Wifi, label: 'Free Wifi' },
-  { icon: AirVent, label: 'AC' },
-  { icon: Heater, label: 'Heating' },
+const AMENITIES = [ // 편의시설 아이콘 & 설명
+  // 🏠 주 (住) - 메인 테마 블루 (가장 기본이 되는 숙박 컨디션)
+  { icon: Luggage, label: 'Luggage Storage', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { icon: Bath, label: 'Shower', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { icon: BedDouble, label: 'Double Mattress', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+  { icon: Wifi, label: 'Free Wifi', color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
+
+  // 🍳 식 (食) & 🧺 의 (衣) - 무채색 (메인 컬러를 방해하지 않는 모던한 쿨그레이)
+  { icon: Utensils, label: 'Meals on Request', color: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
+  { icon: WashingMachine, label: 'Washing Machine', color: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
+
+  // ❄️ 냉방 - 블루 톤의 연장선에 있는 시원한 청록빛 (Cyan/Sky)
+  { icon: AirVent, label: 'AC', color: 'bg-cyan-50 text-cyan-500 hover:bg-cyan-100' },
+
+  // 🔥 난방 - 강렬한 레드를 뺀, 은은하고 따뜻한 온돌 느낌의 코랄/웜톤
+  { icon: Heater, label: 'Heating', color: 'bg-orange-50 text-orange-500 hover:bg-orange-100' },
 ];
 
 // 🌟 정의된 Notice 인터페이스 (선택 사항, 자바스크립트 환경이어도 무방)
@@ -164,7 +173,7 @@ export function PropertyDetail() {
                   className="flex flex-col items-center gap-2 group cursor-pointer"
                 >
                   {/* 아이콘 배경 상자: 호버 시 약간 커지고 배경색이 짙어지는 효과 추가 */}
-                  <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 transition-all duration-200 group-hover:scale-105 group-hover:bg-blue-100">
+                  <div className={`w-12 h-12 ${amenity.color} rounded-2xl flex items-center justify-center transition-all duration-200 group-hover:scale-105`}>
                     <amenity.icon size={22} strokeWidth={1.8} />
                   </div>
         
