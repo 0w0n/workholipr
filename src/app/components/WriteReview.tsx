@@ -119,13 +119,15 @@ export function WriteReview() {
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto scrollbar-hide pb-20">
         <div className="px-5 py-5 space-y-4">
 
-          {/* Hotel Info (실제 데이터 반영) */}
+          {/* Hotel Info */}
           <div className="bg-white rounded-3xl border border-gray-100 shadow-sm px-5 py-4">
             <div className="flex justify-between items-start mb-1">
-              <p className="text-xs text-gray-400">예약 #{id?.padStart(4, '0')}</p>
+              {/* 취약점 1 해결: 문자열 하나로 묶기 */}
+              <p className="text-xs text-gray-400">{`예약 #${id?.padStart(4, '0')}`}</p>
               {bookingInfo && (
                 <span className="text-[10px] font-semibold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full">
-                  {bookingInfo.check_in} ~ {bookingInfo.check_out}
+                  {/* 취약점 2 해결: 문자열 하나로 묶기 */}
+                  {`${bookingInfo.check_in} ~ ${bookingInfo.check_out}`}
                 </span>
               )}
             </div>
@@ -216,8 +218,9 @@ export function WriteReview() {
               rows={5}
               className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all resize-none leading-relaxed"
             />
+            {/* 취약점 3 해결: 문자열 하나로 묶기 */}
             <p className={`text-right text-xs mt-2 font-medium ${content.length < 10 ? 'text-gray-400' : 'text-blue-500'}`}>
-              {content.length}자
+              {`${content.length}자`}
             </p>
           </div>
 
