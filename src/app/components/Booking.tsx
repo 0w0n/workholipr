@@ -24,6 +24,31 @@ export function Booking() {
   const taxes = subtotal * 0.1; // 10% tax
   const total = subtotal + taxes;
 
+  // [시작 ➡️ 종료 ➡️ 리셋 후 새 시작] 사이클을 강제하는 커스텀 클릭 로직
+  const handleDayClick = (day: Date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (day < today) return; // 오늘 이전 날짜 방어
+
+    // 1. 아무것도 선택 안 되었거나, 이미 시작/종료일이 모두 완성된 상태에서 클릭 시 -> 완전 리셋 후 새 시작일로 지정
+    if (!date?.from || (date.from && date.to)) {
+      setDate({ from: day, to: undefined });
+    } 
+    // 2. 시작일만 선택되어 있는 상태에서 클릭 시
+    else if (date.from && !date.to) {
+      if (day < date.from) {
+        // 시작일보다 과거를 누르면 시작일을 해당 날짜로 교체
+        setDate({ from: day, to: undefined });
+      } else if (day.getTime() === date.from.getTime()) {
+        // 시작일을 한 번 더 누르면 토글 취소 처리
+        setDate(undefined);
+      } else {
+        // 정상적인 종료일 안착
+        setDate({ from: date.from, to: day });
+      }
+    }
+  };
+
   const handleConfirm = async () =>{
     // 1. 유효성 검사
     if (!date?.from || !date?.to) {
@@ -82,42 +107,46 @@ export function Booking() {
       </div>
 
       <div className="p-6 space-y-6 flex-1">
-        {/* 🌟 Calendar Section */}
-        <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-2 mb-2">
+        {/* Calendar Section */}
+        <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
+          <div className="flex items-center gap-2 mb-4">
             <CalendarIcon size={20} className="text-blue-600" />
             <h2 className="text-md font-bold text-gray-900">Select Dates</h2>
           </div>
           
-          <div className="flex justify-center flex-col items-center overflow-hidden">
+          <div className="w-full overflow-hidden">
              <DayPicker
                 mode="range"
                 selected={date}
-                onSelect={setDate}
-                className="font-sans w-full max-w-[320px] mx-auto"
+                onDayClick={handleDayClick} // 커스텀 매커니즘 바인딩
+                className="font-sans m-0 w-full"
                 
-                // Tailwind 클래스를 통해 범위 선택 시각화 매직 부여
+                // 🌟 문제 1(공백 배정 파괴) 및 문제 3(컬러 톤다운) 해결 영역
                 classNames={{
-                  table: "w-full border-collapse",
-                  cell: "p-0 text-center align-middle",
-                  head_cell: "text-xs font-semibold text-gray-400 pb-2",
-                  caption: "flex justify-center items-center py-2 mb-2",
+                  months: "w-full",
+                  month: "w-full space-y-4",
+                  table: "w-full border-collapse flex flex-col",
+                  head_row: "grid grid-cols-7 w-full mb-1",
+                  head_cell: "text-xs font-semibold text-gray-400 text-center uppercase tracking-wider",
+                  row: "grid grid-cols-7 w-full mt-1.5",
+                  cell: "p-0 text-center relative h-10 flex items-center justify-center w-full",
+                  caption: "flex justify-between items-center py-1 mb-2 w-full px-1",
                   caption_label: "text-sm font-bold text-gray-900",
-                  nav_button: "p-2 hover:bg-gray-50 rounded-full transition-colors",
+                  nav: "flex gap-1 items-center",
                   
-                  // 기본 날짜 셀 (가로를 꽉 채우게 하여 배경이 끊기지 않도록 w-full 적용)
-                  day: "w-full h-10 rounded-full transition-colors hover:bg-gray-100 text-sm font-medium text-gray-700",
+                  // 날짜 버튼 기본구조 (폭을 유연하게 확장)
+                  day: "w-9 h-9 flex items-center justify-center rounded-full text-sm font-medium text-gray-700 transition-all hover:bg-gray-100",
                   
-                  // 선택된 날짜 (시작과 끝)
-                  day_selected: "!bg-blue-600 !text-white font-semibold",
+                  // 🌟 진한 원색 파란색(blue-600)을 옅고 부드러운 파스텔톤 블루(blue-400)로 체인지
+                  day_selected: "!bg-blue-400 !text-white font-semibold shadow-sm",
                   
-                  // 💡 핵심: 범위의 시작, 중간, 끝 스타일링
-                  day_range_start: "!rounded-r-none", 
-                  day_range_end: "!rounded-l-none",
-                  day_range_middle: "!bg-blue-50 !text-blue-900 !rounded-none",
+                  // 선택 영역 연결고리 데코레이션 안정화
+                  day_range_start: "!rounded-r-none !bg-blue-400", 
+                  day_range_end: "!rounded-l-none !bg-blue-400",
+                  day_range_middle: "!bg-blue-50/70 !text-blue-800 !rounded-none w-full h-full flex items-center justify-center",
                   
-                  // 오늘 날짜
-                  day_today: "text-blue-600 font-bold bg-gray-50",
+                  day_today: "text-blue-500 font-bold bg-blue-50/40",
+                  day_disabled: "text-gray-300 opacity-40 cursor-not-allowed hover:bg-transparent"
                 }}
                 disabled={{ before: new Date() }}
               />
