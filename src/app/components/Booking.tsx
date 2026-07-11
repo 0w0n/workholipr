@@ -82,36 +82,42 @@ export function Booking() {
       </div>
 
       <div className="p-6 space-y-6 flex-1">
-        {/* Calendar Section */}
-        {/* 🌟 Calendar Section 바로 위쪽에 이름 입력칸 추가 */}
+        {/* 🌟 Calendar Section */}
         <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-2 mb-4">
-            <Users size={20} className="text-blue-600" />
-            <h2 className="text-md font-bold text-gray-900">Guest Name</h2>
-          </div>
-          <input
-            type="text"
-            placeholder="Enter your full name"
-            value={guestName}
-            onChange={(e) => setGuestName(e.target.value)}
-            className="w-full text-sm px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2 mb-2">
             <CalendarIcon size={20} className="text-blue-600" />
             <h2 className="text-md font-bold text-gray-900">Select Dates</h2>
           </div>
           
-          <div className="flex justify-center flex-col items-center">
+          <div className="flex justify-center flex-col items-center overflow-hidden">
              <DayPicker
                 mode="range"
                 selected={date}
                 onSelect={setDate}
-                className="font-sans"
+                className="font-sans w-full max-w-[320px] mx-auto"
+                
+                // Tailwind 클래스를 통해 범위 선택 시각화 매직 부여
                 classNames={{
-                  day_selected: "bg-blue-600 text-white hover:bg-blue-600 hover:text-white focus:bg-blue-600 focus:text-white",
-                  day_today: "font-bold text-blue-600",
+                  table: "w-full border-collapse",
+                  cell: "p-0 text-center align-middle",
+                  head_cell: "text-xs font-semibold text-gray-400 pb-2",
+                  caption: "flex justify-center items-center py-2 mb-2",
+                  caption_label: "text-sm font-bold text-gray-900",
+                  nav_button: "p-2 hover:bg-gray-50 rounded-full transition-colors",
+                  
+                  // 기본 날짜 셀 (가로를 꽉 채우게 하여 배경이 끊기지 않도록 w-full 적용)
+                  day: "w-full h-10 rounded-full transition-colors hover:bg-gray-100 text-sm font-medium text-gray-700",
+                  
+                  // 선택된 날짜 (시작과 끝)
+                  day_selected: "!bg-blue-600 !text-white font-semibold",
+                  
+                  // 💡 핵심: 범위의 시작, 중간, 끝 스타일링
+                  day_range_start: "!rounded-r-none", 
+                  day_range_end: "!rounded-l-none",
+                  day_range_middle: "!bg-blue-50 !text-blue-900 !rounded-none",
+                  
+                  // 오늘 날짜
+                  day_today: "text-blue-600 font-bold bg-gray-50",
                 }}
                 disabled={{ before: new Date() }}
               />
