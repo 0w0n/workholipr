@@ -8,6 +8,7 @@ import { Admin } from "./components/Admin";
 import { MyBookings } from "./components/MyBookings";
 import { NoticeDetail } from "./components/NoticeDetail";
 import { WriteReview } from "./components/WriteReview";
+import { AdminCalendar } from "./components/AdminCalendar";
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: "mybookings", Component: MyBookings },
       { path: "notice/:id", Component: NoticeDetail },
       { path: "review/:id", Component: WriteReview },
+      { path: "admin/calendar", Component: AdminCalendar },
     ],
   },
 ]);

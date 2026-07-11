@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronLeft, Calendar as CalendarIcon, Users, CreditCard } from 'lucide-react';
 import { DayPicker, DateRange } from 'react-day-picker';
@@ -12,9 +12,12 @@ export function Booking() {
   const [date, setDate] = useState<DateRange | undefined>();
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
-  // 🌟 2. DB에 넣을 '예약자 이름' 상태 변수 추가
   const [guestName, setGuestName] = useState('Guest'); 
   // (나중에 UI에 이름 입력칸을 만들면 빈 문자열 '' 로 시작하시면 됩니다)
+
+  // 달력 이벤트(예약 불가일, 특이사항)를 저장할 상태 변수
+  const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
+  const [disabledDates, setDisabledDates] = useState<Date[]>([]);
 
   const PRICE_PER_NIGHT = 120;
   
@@ -24,11 +27,31 @@ export function Booking() {
   const taxes = subtotal * 0.1; // 10% tax
   const total = subtotal + taxes;
 
+  // 🌟 DB에서 특수 일자 데이터 불러오기
+  useEffect(() => {
+    const fetchEvents = async () => {
+      const { data, error } = await supabase.from('CalendarEvent').select('*');
+      if (data) {
+        setCalendarEvents(data);
+        // 'blocked' 타입인 날짜들만 Date 객체로 변환하여 비활성화 배열에 넣음
+        const blocked = data
+          .filter(e => e.type === 'blocked')
+          .map(e => new Date(e.date));
+        setDisabledDates(blocked);
+      }
+    };
+    fetchEvents();
+  }, []);
+
   // [시작 ➡️ 종료 ➡️ (클릭시 즉시 초기화) 새 시작] 매커니즘
   const handleDayClick = (day: Date) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (day < today) return; // 과거 날짜 선택 방지
+
+    // 클릭한 날짜가 예약 불가일이면 아예 무시
+    const isBlocked = disabledDates.some(d => d.getTime() === day.getTime());
+    if (isBlocked) return;
 
     // 1. 이미 두 날짜가 모두 선택되어 있거나, 아예 선택된 적이 없을 때 -> 클릭 시 새로운 시작일로 지정
     if (!date?.from || (date.from && date.to)) {
@@ -43,7 +66,19 @@ export function Booking() {
         // 똑같은 날짜를 두 번 누르면 선택 취소 (토글)
         setDate(undefined);
       } else {
-        // 정상적으로 미래의 날짜를 누르면 종료일로 지정
+        // 🌟 핵심 로직: 시작일과 선택한 종료일 '사이'에 예약 불가일이 포함되어 있는지 검사
+        const isOverlap = disabledDates.some(blockedDate => {
+          return blockedDate > date.from! && blockedDate < day;
+        });
+
+        if (isOverlap) {
+          toast.error('예약 불가일이 포함된 구간은 선택할 수 없습니다.', {
+            description: '새로운 시작일을 선택해주세요.'
+          });
+          setDate(undefined); // 선택 완전 초기화
+          return;
+        }
+
         setDate({ from: date.from, to: day });
       }
     }
@@ -113,44 +148,74 @@ export function Booking() {
             <CalendarIcon size={20} className="text-blue-600" />
             <h2 className="text-md font-bold text-gray-900">Select Dates</h2>
           </div>
+
           
-          <div className="w-full overflow-hidden flex justify-center">
+          <div className="w-full overflow-visible flex justify-center">
              <DayPicker
                 mode="range"
                 selected={date}
                 onDayClick={handleDayClick}
+                // 🌟 과거 날짜와 DB에서 가져온 '예약 불가일'을 모두 비활성화 처리
+                disabled={[{ before: new Date() }, ...disabledDates]} 
                 className="font-sans m-0 w-full"
                 
-                // 개선 1 & 3: 파스텔 톤 적용 및 셀(Cell) 사이 공백 완벽 제거
+                // 🌟 셀 커스텀 렌더링: 날짜 안에 노란 점과 말풍선 툴팁 삽입
+                components={{
+                  DayContent: (props) => {
+                    const dateStr = format(props.date, 'yyyy-MM-dd');
+                    const event = calendarEvents.find(e => e.date === dateStr);
+
+                    return (
+                      <div className="relative w-full h-full flex items-center justify-center group">
+                        {/* 기본 날짜 숫자 표시 */}
+                        <span>{props.date.getDate()}</span>
+                        
+                        {/* 특이사항(Note)이 있는 날짜에 노란 점 표시 */}
+                        {event?.type === 'note' && (
+                          <div className="absolute top-1.5 right-2.5 w-1.5 h-1.5 bg-yellow-400 rounded-full shadow-sm" />
+                        )}
+
+                        {/* 예약 불가(Blocked) 날짜에 사선 스타일 (선택사항) */}
+                        {event?.type === 'blocked' && (
+                          <div className="absolute inset-0 m-auto w-6 h-[1px] bg-gray-300 -rotate-45" />
+                        )}
+
+                        {/* 특이사항 메모 말풍선 툴팁 */}
+                        {event?.note && (
+                          <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block w-max max-w-[150px] bg-gray-800 text-white text-[10px] px-2.5 py-1.5 rounded-lg z-50 whitespace-pre-wrap shadow-lg drop-shadow-xl pointer-events-none">
+                            {event.note}
+                            {/* 말풍선 꼬리 */}
+                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-800 rotate-45"></div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                }}
+
                 classNames={{
                   months: "w-full",
                   month: "w-full space-y-4",
                   table: "w-full border-collapse",
-                  
-                  // flex와 flex-1 조합으로 1px의 오차 없이 가로 영역을 7등분하여 꽉 채움
                   head_row: "flex w-full mb-2",
                   head_cell: "flex-1 text-xs font-semibold text-gray-400 text-center uppercase pb-2 tracking-wider",
                   row: "flex w-full mt-1.5",
-                  cell: "flex-1 p-0 text-center relative h-10 flex items-center justify-center",
-                  
+                  cell: "flex-1 p-0 text-center relative h-10 flex items-center justify-center overflow-visible", // 툴팁이 잘리지 않도록 overflow-visible 추가
                   caption: "flex justify-between items-center py-1 mb-2 px-2 w-full",
                   caption_label: "text-sm font-bold text-gray-900",
                   nav: "flex gap-1",
                   nav_button: "p-2 hover:bg-gray-50 rounded-full transition-colors",
                   
-                  // 날짜 버튼 기본구조 (w-full h-full 로 부모 셀을 가득 채워 끊김 방지)
                   day: "w-full h-full flex items-center justify-center text-sm font-medium text-gray-700 transition-all hover:bg-blue-50 rounded-full m-0",
-                  
-                  // 투명하고 부드러운 파스텔 블루(blue-200/80, blue-50) 적용
                   day_selected: "!bg-blue-200/80 !text-blue-900 font-bold",
                   day_range_start: "!bg-blue-200/80 !text-blue-900 !rounded-l-full !rounded-r-none",
                   day_range_end: "!bg-blue-200/80 !text-blue-900 !rounded-r-full !rounded-l-none",
                   day_range_middle: "!bg-blue-50/70 !text-blue-800 !rounded-none",
                   
                   day_today: "text-blue-500 font-bold bg-blue-50/40",
-                  day_disabled: "text-gray-300 opacity-40 cursor-not-allowed hover:bg-transparent"
+                  // 비활성화된 날짜 디자인 (과거 & Blocked)
+                  day_disabled: "text-gray-300 opacity-50 cursor-not-allowed hover:bg-transparent" 
                 }}
-                disabled={{ before: new Date() }}
               />
           </div>
 
