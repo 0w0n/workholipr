@@ -409,8 +409,8 @@ export function PropertyDetail() {
               
               {/* 구글 맵 iframe 삽입 */}
             <div className="w-full h-[350px] bg-gray-100 relative">
+               {/* 띄어쓰기와 일본어 오류를 방지하기 위해 템플릿 리터럴과 encodeURIComponent 사용 */}
               <iframe
-                {/* 띄어쓰기와 일본어 오류를 방지하기 위해 템플릿 리터럴과 encodeURIComponent 사용 */}
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(
                   '〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園'
                 )}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
