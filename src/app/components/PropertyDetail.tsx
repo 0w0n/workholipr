@@ -412,7 +412,7 @@ export function PropertyDetail() {
               {/* 🌟 q= 뒤에 위도,경도 좌표를 직접 넣고 뒤에 주소 텍스트를 붙여주면 핀이 무조건 강제로 꽂힙니다 */}
               <iframe 
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                  '35.617835,139.569420 (〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園)'
+                  '35.619353, 139.557699 (〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園)'
                 )}&t=&z=17&ie=UTF8&iwloc=&output=embed`}
                 width="100%"
                 height="100%"
