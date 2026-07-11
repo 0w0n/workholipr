@@ -408,21 +408,24 @@ export function PropertyDetail() {
               </div>
               
               {/* 구글 맵 iframe 삽입 */}
-            <div className="w-full h-[350px] bg-gray-100 relative">
-               {/* 띄어쓰기와 일본어 오류를 방지하기 위해 템플릿 리터럴과 encodeURIComponent 사용 */}
-              <iframe
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                  '〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園'
-                )}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen={false}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                className="absolute inset-0"
-              ></iframe>
-            </div>
+              <div className="w-full h-[350px] bg-gray-100 relative">
+                {/* 1. https://maps.google.com/maps 기본 주소 명시
+                    2. z=17로 설정을 변경하여 건물과 핀이 더 가깝고 직관적으로 보이게 확대
+                    3. encodeURIComponent를 통해 해당 주소에 정확히 핀이 꽂히도록 처리
+                  */}
+                <iframe
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                    '〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園'
+                  )}&t=&z=17&ie=UTF8&iwloc=&output=embed`}
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen={false}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="absolute inset-0"
+                ></iframe>
+              </div>
             
             {/* 하단 주소 표시 */}
             <div className="p-4 bg-gray-50">
