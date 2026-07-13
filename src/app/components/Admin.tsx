@@ -17,6 +17,10 @@ import {
   Pin,
   Plus,
   Tag,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  ArrowRight
 } from 'lucide-react';
 
 type Tab = 'dashboard' | 'bookings' | 'guests' | 'notices' | 'settings';
@@ -39,78 +43,67 @@ interface BookingType {
   created_at: string;
 }
 
+interface CalendarEvent {
+  date: string;
+  type: 'blocked' | 'note';
+}
+
 export function Admin() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  
+  // 상태 관리
   const [isAddingNotice, setIsAddingNotice] = useState(false); 
   const [noticeTitle, setNoticeTitle] = useState('');
   const [noticeContent, setNoticeContent] = useState('');
   const [noticeCategory, setNoticeCategory] = useState('general'); 
   const [notices, setNotices] = useState<Notice[]>([]);
   const [editingNoticeId, setEditingNoticeId] = useState<number | null>(null);
+  
   const [bookings, setBookings] = useState<BookingType[]>([]);
+  
+  // 🌟 캘린더 상태 관리
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [blockedEvents, setBlockedEvents] = useState<CalendarEvent[]>([]);
 
-  // 임시 1박당 요금 (추후 Settings 기능에서 DB와 연동 가능)
   const PRICE_PER_NIGHT = 130; 
 
-  // 실제 예약 데이터를 바탕으로 통계 계산하기
   const dashboardStats = useMemo(() => {
     let revenue = 0;
     let guests = 0;
     let pending = 0;
 
     bookings.forEach((booking) => {
-      // 대기 중인 예약 수 카운트
       if (booking.status === 'pending') pending++;
-
-      // 승인된 예약만 수익과 게스트 수(Total Guests)에 포함
       if (booking.status === 'confirmed') {
         guests += booking.guests_count;
-
-        // 체크인-체크아웃 날짜 차이(숙박 일수) 계산
         const checkIn = new Date(booking.check_in);
         const checkOut = new Date(booking.check_out);
         const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
-        
-        if (nights > 0) {
-          revenue += nights * PRICE_PER_NIGHT;
-        }
+        if (nights > 0) revenue += nights * PRICE_PER_NIGHT;
       }
     });
 
-    return {
-      totalBookings: bookings.length, // 전체 예약 건수
-      revenue,
-      totalGuests: guests,
-      pendingBookings: pending,
-    };
-  }, [bookings]); // bookings 데이터가 바뀔 때만 다시 계산합니다.
+    return { totalBookings: bookings.length, revenue, totalGuests: guests, pendingBookings: pending };
+  }, [bookings]);
 
-  // 실제 예약 데이터에서 고유 게스트 목록과 방문 횟수 추출하기
-  const guestList = useMemo(() => {
+  const guestList = useMemo(() => { 
     const guestMap = new Map();
-
     bookings.forEach((booking) => {
-      // 거절(cancelled)된 예약을 제외하고 계산
       if (booking.status !== 'cancelled') {
         const name = booking.guest_name;
-        
         if (guestMap.has(name)) {
-          // 이미 목록에 있는 이름이면 방문 횟수(stays) 1 증가
           guestMap.get(name).stays += 1;
         } else {
-          // 처음 보는 이름이면 목록에 새로 등록
           guestMap.set(name, {
-            id: booking.id, // 리액트 반복문(key)을 위한 고유 ID
+            id: booking.id, 
             name: name,
-            email: 'Registered via platform', // 현재 DB에 이메일이 없으므로 대체 텍스트 사용
+            email: 'Registered via platform',
             stays: 1,
           });
         }
       }
     });
-
-    // 방문 횟수(stays)가 많은 단골 순으로 내림차순 정렬하여 배열로 반환
     return Array.from(guestMap.values()).sort((a, b) => b.stays - a.stays);
   }, [bookings]);
 
@@ -140,72 +133,68 @@ export function Admin() {
       .select('*')       
       .order('created_at', { ascending: false }); 
 
-    if (error) {
-      console.error('예약 불러오기 에러:', error);
-    } else if (data) {
-      setBookings(data);
-    }
+    if (error) console.error('예약 불러오기 에러:', error);
+    else if (data) setBookings(data);
+  };
+
+  const fetchCalendarEvents = async () => {
+    const { data, error } = await supabase
+      .from('CalendarEvent')
+      .select('*')
+      .eq('type', 'blocked');
+    
+    if (error) console.error('이벤트 불러오기 에러:', error);
+    else if (data) setBlockedEvents(data);
+  };
+
+  const fetchNotices = async () => {
+    const { data, error } = await supabase
+      .from('Notice') 
+      .select('*')    
+      .order('is_pinned', { ascending: false }) 
+      .order('created_at', { ascending: false }); 
+
+    if (error) console.error('공지사항 불러오기 에러:', error);
+    else if (data) setNotices(data); 
   };
 
   useEffect(() => {
     fetchNotices();
     fetchBookings(); 
+    fetchCalendarEvents();
   }, []);
 
-  // 🌟 최적화된 상태 업데이트 함수
   const handleUpdateBookingStatus = async (id: number, newStatus: string) => {
     toast.loading('예약 상태를 업데이트하는 중...');
-
-    const { error } = await supabase
-      .from('bookings')
-      .update({ status: newStatus })
-      .eq('id', id);
-    
+    const { error } = await supabase.from('bookings').update({ status: newStatus }).eq('id', id);
     toast.dismiss();
 
     if (error) {
       toast.error('상태 업데이트에 실패했습니다.');
     } else {
       toast.success(`예약이 ${newStatus === 'confirmed' ? '승인' : '거절'} 되었습니다.`);
-      
-      // 서버에서 새로고침(fetch)을 기다리지 않고, 화면의 데이터만 즉시 변경해서 반응속도를 높입니다.
-      setBookings((prev) => 
-        prev.map((booking) => 
-          booking.id === id ? { ...booking, status: newStatus } : booking
-        )
-      );
+      setBookings((prev) => prev.map((booking) => booking.id === id ? { ...booking, status: newStatus } : booking));
     }
   };
 
   const handleNoticeSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    if (!noticeTitle.trim() || !noticeContent.trim()) {
-      toast.error('제목과 내용을 모두 입력해주세요.');
-      return;
-    }
+    if (!noticeTitle.trim() || !noticeContent.trim()) return toast.error('제목과 내용을 모두 입력해주세요.');
 
     toast.loading(editingNoticeId ? '공지사항을 수정하는 중...' : '공지사항을 등록하는 중...');
-
     let submitError;
 
     if (editingNoticeId) {
-      const { error } = await supabase
-        .from('Notice')
-        .update({ title: noticeTitle, content: noticeContent, category: noticeCategory })
-        .eq('id', editingNoticeId);
+      const { error } = await supabase.from('Notice').update({ title: noticeTitle, content: noticeContent, category: noticeCategory }).eq('id', editingNoticeId);
       submitError = error;
     } else {
-      const { error } = await supabase
-        .from('Notice')
-        .insert([{ title: noticeTitle, content: noticeContent, category: noticeCategory, is_pinned: false }]);
+      const { error } = await supabase.from('Notice').insert([{ title: noticeTitle, content: noticeContent, category: noticeCategory, is_pinned: false }]);
       submitError = error;
     }
 
     toast.dismiss();
 
     if (submitError) {
-      console.error('공지사항 저장 에러:', submitError);
       toast.error(editingNoticeId ? '수정에 실패했습니다.' : '등록에 실패했습니다.');
     } else {
       toast.success(editingNoticeId ? '성공적으로 수정되었습니다!' : '성공적으로 등록되었습니다!');
@@ -217,53 +206,15 @@ export function Admin() {
       fetchNotices(); 
     }
   };
-  
-  const fetchNotices = async () => {
-    const { data, error } = await supabase
-      .from('Notice') 
-      .select('*')    
-      .order('is_pinned', { ascending: false }) 
-      .order('created_at', { ascending: false }); 
-
-    if (error) {
-      console.error('공지사항 불러오기 에러:', error);
-    } else if (data) {
-      setNotices(data); 
-    }
-  };
-
-  useEffect(() => {
-    fetchNotices();
-  }, []);
-
-  const handleTogglePin = async (id: number, currentPinned: boolean) => {
-    const { error } = await supabase
-      .from('Notice')
-      .update({ is_pinned: !currentPinned })
-      .eq('id', id);
-
-    if (error) {
-      toast.error('고정 상태 변경 실패');
-    } else {
-      fetchNotices();
-    }
-  };
 
   const handleDeleteNotice = async (id: number) => { 
     if (!window.confirm('정말 이 공지사항을 삭제하시겠습니까?')) return;
-
     toast.loading('삭제하는 중...');
-
-    const { error } = await supabase
-      .from('Notice')
-      .delete()
-      .eq('id', id);
-
+    const { error } = await supabase.from('Notice').delete().eq('id', id);
     toast.dismiss();
 
-    if (error) {
-      toast.error('삭제에 실패했습니다.');
-    } else {
+    if (error) toast.error('삭제에 실패했습니다.');
+    else {
       toast.success('공지사항이 삭제되었습니다.');
       fetchNotices();
     }
@@ -275,6 +226,22 @@ export function Admin() {
     setNoticeContent(notice.content);    
     setNoticeCategory(notice.category);  
     setIsAddingNotice(true);             
+  };
+
+  // 🌟 달력 날짜 연산
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayOfMonth = new Date(year, month, 1).getDay();
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
+  const weekDays = ['일', '월', '화', '수', '목', '금', '토'];
+
+  const getDayStatus = (day: number) => {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (blockedEvents.some(e => e.date === dateStr)) return 'blocked';
+    if (bookings.some(b => b.status === 'confirmed' && dateStr >= b.check_in && dateStr <= b.check_out)) return 'booked';
+    return 'available';
   };
 
   return (
@@ -295,12 +262,11 @@ export function Admin() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5 scrollbar-hide pb-20">
 
         {/* Dashboard Tab */}
         {activeTab === 'dashboard' && (
           <>
-            {/* Stats Cards */}
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <div className="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center mb-3">
@@ -332,11 +298,9 @@ export function Admin() {
               </div>
             </div>
 
-            {/* Recent Bookings */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
               <h2 className="text-sm font-bold text-gray-900 mb-3">Recent Bookings</h2>
               <div className="space-y-3">
-                {/* 🌟 MOCK_BOOKINGS 대신 실제 bookings 배열에서 최근 3개만 가져옵니다 */}
                 {bookings.slice(0, 3).map((b) => (
                   <div key={b.id} className="flex items-center justify-between border-b border-gray-50 pb-3 last:border-0 last:pb-0">
                     <div>
@@ -346,7 +310,6 @@ export function Admin() {
                     {statusBadge(b.status)}
                   </div>
                 ))}
-                
                 {bookings.length === 0 && (
                   <p className="text-xs text-gray-400 text-center py-2">최근 예약이 없습니다.</p>
                 )}
@@ -357,46 +320,107 @@ export function Admin() {
 
         {/* Bookings Tab */}
         {activeTab === 'bookings' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-            <h2 className="text-sm font-bold text-gray-900 mb-4">All Bookings</h2>
-            <div className="space-y-4">
-              
-              {bookings.map((booking) => (
-                <div key={booking.id} className="border border-gray-100 rounded-2xl p-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-sm font-bold text-gray-900"><span>{booking.guest_name}</span></p>
-                    {statusBadge(booking.status)}
-                  </div>
-                  <div className="flex justify-between text-xs text-gray-500 mb-3">
-                    <span>{booking.check_in} → {booking.check_out}</span>
-                    <span className="font-semibold text-gray-800">{booking.guests_count} Guests</span>
-                  </div>
-
-                  {/* 🌟 정리된 Accept / Reject 버튼 UI */}
-                  {booking.status === 'pending' && (
-                    <div className="flex gap-3 justify-end border-t border-gray-50 pt-3 mt-1">
-                      <button 
-                        onClick={() => handleUpdateBookingStatus(booking.id, 'confirmed')}
-                        className="px-4 py-1.5 bg-green-50 text-green-600 rounded-lg text-xs font-bold hover:bg-green-100 transition-colors"
-                      >
-                        Accept
-                      </button>
-                      <button 
-                        onClick={() => handleUpdateBookingStatus(booking.id, 'cancelled')}
-                        className="px-4 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
-
+          <div className="space-y-4">
+            
+            {/* 🌟 캘린더 대시보드 */}
+            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5">
+              <div className="flex justify-between items-center mb-5">
+                <div className="flex items-center gap-2">
+                  <CalendarDays size={18} className="text-blue-500" />
+                  <p className="text-sm font-bold text-gray-900">{`${year}년 ${month + 1}월 현황`}</p>
                 </div>
-              ))}
-              
-              {bookings.length === 0 && (
-                <p className="text-sm text-gray-500 text-center py-4">No bookings found.</p>
-              )}
+                <div className="flex gap-1 bg-gray-50 p-1 rounded-xl border border-gray-100">
+                  <button onClick={() => setCurrentMonth(new Date(year, month - 1, 1))} className="p-1.5 hover:bg-white rounded-lg transition active:scale-95 text-gray-600">
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button onClick={() => setCurrentMonth(new Date(year, month + 1, 1))} className="p-1.5 hover:bg-white rounded-lg transition active:scale-95 text-gray-600">
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
 
+              {/* 범례 */}
+              <div className="flex items-center justify-center gap-4 mb-4 pb-3 border-b border-gray-50 text-[11px] font-medium text-gray-400">
+                <div className="flex items-center gap-1"><Circle size={8} className="fill-emerald-400 text-emerald-400" /><span>예약 확정</span></div>
+                <div className="flex items-center gap-1"><Circle size={8} className="fill-rose-400 text-rose-400" /><span>예약 불가</span></div>
+              </div>
+
+              {/* 커스텀 그리드 캘린더 */}
+              <div className="w-full">
+                <div className="flex w-full mb-2">
+                  {weekDays.map((d, i) => (
+                    <div key={d} className={`flex-1 text-center text-[10px] font-bold uppercase ${i === 0 ? 'text-rose-400' : 'text-gray-400'}`}>{d}</div>
+                  ))}
+                </div>
+                <div className="flex flex-col w-full">
+                  <div className="flex flex-wrap w-full">
+                    {blanks.map((b) => <div key={`blank-${b}`} className="w-[14.28%] h-10"></div>)}
+                    {days.map((day) => {
+                      const status = getDayStatus(day);
+                      let cellStyle = "text-gray-700 hover:bg-gray-50";
+                      if (status === 'blocked') cellStyle = "bg-rose-50/80 text-rose-600 font-bold border border-rose-100/50";
+                      else if (status === 'booked') cellStyle = "bg-emerald-50/90 text-emerald-600 font-bold border border-emerald-100/60";
+
+                      return (
+                        <div key={day} className="w-[14.28%] h-10 p-[1px] flex items-center justify-center relative">
+                          <div className={`w-full h-full rounded-xl flex items-center justify-center text-xs transition-colors ${cellStyle}`}>
+                            {day}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* 🌟 캘린더 설정 페이지 버튼 */}
+              <button
+                onClick={() => navigate('/admin/calendar')}
+                className="w-full mt-5 flex items-center justify-center gap-2 bg-white border border-gray-200 text-gray-700 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50/50 font-semibold py-3.5 rounded-2xl transition-all active:scale-95 text-sm shadow-sm"
+              >
+                <Settings size={15} />
+                캘린더 설정 및 예약 불가일 관리
+                <ArrowRight size={14} className="ml-1" />
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+              <h2 className="text-sm font-bold text-gray-900 mb-4">All Bookings</h2>
+              <div className="space-y-4">
+                {bookings.map((booking) => (
+                  <div key={booking.id} className="border border-gray-100 rounded-2xl p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm font-bold text-gray-900"><span>{booking.guest_name}</span></p>
+                      {statusBadge(booking.status)}
+                    </div>
+                    <div className="flex justify-between text-xs text-gray-500 mb-3">
+                      <span>{booking.check_in} → {booking.check_out}</span>
+                      <span className="font-semibold text-gray-800">{booking.guests_count} Guests</span>
+                    </div>
+
+                    {booking.status === 'pending' && (
+                      <div className="flex gap-3 justify-end border-t border-gray-50 pt-3 mt-1">
+                        <button 
+                          onClick={() => handleUpdateBookingStatus(booking.id, 'confirmed')}
+                          className="px-4 py-1.5 bg-green-50 text-green-600 rounded-lg text-xs font-bold hover:bg-green-100 transition-colors"
+                        >
+                          Accept
+                        </button>
+                        <button 
+                          onClick={() => handleUpdateBookingStatus(booking.id, 'cancelled')}
+                          className="px-4 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                
+                {bookings.length === 0 && (
+                  <p className="text-sm text-gray-500 text-center py-4">No bookings found.</p>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -419,7 +443,6 @@ export function Admin() {
                 </div>
               ))}
 
-              {/* 게스트가 한 명도 없을 경우 보여줄 메시지 */}
               {guestList.length === 0 && (
                 <p className="text-xs text-gray-400 text-center py-4">등록된 게스트가 없습니다.</p>
               )}
@@ -556,6 +579,16 @@ export function Admin() {
                   <span className="text-xs text-gray-400">Edit →</span>
                 </div>
               ))}
+              <button
+                onClick={() => navigate('/admin/calendar')}
+                className="w-full flex items-center justify-between py-3 border-b border-gray-50"
+              >
+                <span className="flex items-center gap-2 text-sm text-gray-700">
+                  <CalendarDays size={15} className="text-blue-500" />
+                  캘린더 일정 관리
+                </span>
+                <span className="text-xs text-gray-400">→</span>
+              </button>
             </div>
 
             <div className="space-y-1">
@@ -572,7 +605,7 @@ export function Admin() {
       </div>
 
       {/* Bottom Navigation */}
-      <div className="bg-white border-t border-gray-100 px-4 py-3 flex justify-around sm:rounded-b-[40px]">
+      <div className="bg-white border-t border-gray-100 px-4 py-3 flex justify-around sm:rounded-b-[40px] shrink-0">
         {navItems.map(({ tab, icon: Icon, label }) => (
           <button
             key={tab}
