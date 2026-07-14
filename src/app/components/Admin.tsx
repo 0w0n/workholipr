@@ -21,7 +21,7 @@ import {
   ChevronRight,
   Settings as SettingsIcon,
   ArrowRight,
-  Circle,
+  Circle
 } from 'lucide-react';
 
 type Tab = 'dashboard' | 'bookings' | 'guests' | 'notices' | 'settings';
@@ -60,13 +60,11 @@ export function Admin() {
   const [editingNoticeId, setEditingNoticeId] = useState<number | null>(null);
   const [bookings, setBookings] = useState<BookingType[]>([]);
   
-  // 🌟 캘린더 상태 관리
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [blockedEvents, setBlockedEvents] = useState<CalendarEvent[]>([]);
 
   const PRICE_PER_NIGHT = 130; 
 
-  // 실제 예약 데이터를 바탕으로 통계 계산하기
   const dashboardStats = useMemo(() => {
     let revenue = 0;
     let guests = 0;
@@ -88,7 +86,6 @@ export function Admin() {
     return { totalBookings: bookings.length, revenue, totalGuests: guests, pendingBookings: pending };
   }, [bookings]);
 
-  // 고유 게스트 목록과 방문 횟수 추출하기
   const guestList = useMemo(() => { 
     const guestMap = new Map();
     bookings.forEach((booking) => {
@@ -109,11 +106,10 @@ export function Admin() {
     return Array.from(guestMap.values()).sort((a, b) => b.stays - a.stays);
   }, [bookings]);
 
-  // 🌟 핵심 기능: 확정된 예약들을 겹치지 않게 레이어(트랙)별로 분리하여 쌓아주는 알고리즘
+  // 예약 레이어(트랙) 분리 알고리즘
   const bookingTracks = useMemo(() => {
     const confirmed = bookings.filter((b) => b.status === 'confirmed');
     
-    // 시작일이 빠른 순 -> 시작일이 같다면 종료일이 빠른 순 -> 완전히 똑같다면 먼저 예약된(ID가 작은) 순으로 정렬
     const sorted = [...confirmed].sort((a, b) => {
       if (a.check_in !== b.check_in) return a.check_in.localeCompare(b.check_in);
       if (a.check_out !== b.check_out) return a.check_out.localeCompare(b.check_out);
@@ -124,19 +120,14 @@ export function Admin() {
 
     sorted.forEach((booking) => {
       let placed = false;
-      
-      // 기존 트랙들을 돌면서 이 예약을 뒤에 이어 붙일 수 있는지 검사
       for (let i = 0; i < tracks.length; i++) {
         const lastBooking = tracks[i][tracks[i].length - 1];
-        // 이전 예약의 체크아웃 날짜보다 현재 예약의 체크인 날짜가 나중일 때 (겹치지 않을 때)
         if (lastBooking.check_out <= booking.check_in) {
           tracks[i].push(booking);
           placed = true;
           break;
         }
       }
-      
-      // 모든 트랙에 겹친다면 새로운 줄(트랙)을 생성해서 아래에 배치
       if (!placed) {
         tracks.push([booking]);
       }
@@ -166,34 +157,18 @@ export function Admin() {
   };
 
   const fetchBookings = async () => {
-    const { data, error } = await supabase
-      .from('bookings') 
-      .select('*')       
-      .order('created_at', { ascending: false }); 
-
-    if (error) console.error('예약 불러오기 에러:', error);
-    else if (data) setBookings(data);
+    const { data, error } = await supabase.from('bookings').select('*').order('created_at', { ascending: false }); 
+    if (data) setBookings(data);
   };
 
   const fetchCalendarEvents = async () => {
-    const { data, error } = await supabase
-      .from('CalendarEvent')
-      .select('*')
-      .eq('type', 'blocked');
-    
-    if (error) console.error('이벤트 불러오기 에러:', error);
-    else if (data) setBlockedEvents(data);
+    const { data, error } = await supabase.from('CalendarEvent').select('*').eq('type', 'blocked');
+    if (data) setBlockedEvents(data);
   };
 
   const fetchNotices = async () => {
-    const { data, error } = await supabase
-      .from('Notice') 
-      .select('*')    
-      .order('is_pinned', { ascending: false }) 
-      .order('created_at', { ascending: false }); 
-
-    if (error) console.error('공지사항 불러오기 에러:', error);
-    else if (data) setNotices(data); 
+    const { data, error } = await supabase.from('Notice').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }); 
+    if (data) setNotices(data); 
   };
 
   useEffect(() => {
@@ -217,10 +192,7 @@ export function Admin() {
 
   const handleNoticeSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!noticeTitle.trim() || !noticeContent.trim()) {
-      toast.error('제목과 내용을 모두 입력해주세요.');
-      return;
-    }
+    if (!noticeTitle.trim() || !noticeContent.trim()) return toast.error('제목과 내용을 모두 입력해주세요.');
 
     toast.loading(editingNoticeId ? '공지사항을 수정하는 중...' : '공지사항을 등록하는 중...');
     let submitError;
@@ -235,9 +207,8 @@ export function Admin() {
 
     toast.dismiss();
 
-    if (submitError) {
-      toast.error(editingNoticeId ? '수정에 실패했습니다.' : '등록에 실패했습니다.');
-    } else {
+    if (submitError) toast.error(editingNoticeId ? '수정에 실패했습니다.' : '등록에 실패했습니다.');
+    else {
       toast.success(editingNoticeId ? '성공적으로 수정되었습니다!' : '성공적으로 등록되었습니다!');
       setIsAddingNotice(false);
       setEditingNoticeId(null);
@@ -269,7 +240,6 @@ export function Admin() {
     setIsAddingNotice(true);             
   };
 
-  // 🌟 캘린더 드로잉 데이터 연산
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -301,7 +271,6 @@ export function Admin() {
         {/* Dashboard Tab */}
         {activeTab === 'dashboard' && (
           <>
-            {/* Stats Cards */}
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <div className="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center mb-3">
@@ -333,7 +302,6 @@ export function Admin() {
               </div>
             </div>
 
-            {/* Recent Bookings */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
               <h2 className="text-sm font-bold text-gray-900 mb-3">Recent Bookings</h2>
               <div className="space-y-3">
@@ -358,7 +326,6 @@ export function Admin() {
         {activeTab === 'bookings' && (
           <div className="space-y-4">
             
-            {/* 🌟 수정 전용: 타임라인 통합형 대시보드 캘린더 */}
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5">
               <div className="flex justify-between items-center mb-5">
                 <div className="flex items-center gap-2">
@@ -375,13 +342,12 @@ export function Admin() {
                 </div>
               </div>
 
-              {/* 범례 */}
               <div className="flex items-center justify-center gap-5 mb-4 pb-3 border-b border-gray-50 text-[11px] font-medium text-gray-400">
                 <div className="flex items-center gap-1.5"><Circle size={8} className="fill-emerald-400 text-emerald-400" /><span>예약 확정</span></div>
                 <div className="flex items-center gap-1.5"><Circle size={8} className="fill-rose-400 text-rose-400" /><span>예약 불가 (Blocked)</span></div>
               </div>
 
-              {/* 7열 그리드 스케줄러 스케일 */}
+              {/* 🌟 수정된 타임라인 렌더링 영역 */}
               <div className="w-full border border-gray-100 rounded-2xl overflow-hidden bg-white">
                 <div className="flex w-full bg-gray-50/70 border-b border-gray-100 py-2">
                   {weekDays.map((d, i) => (
@@ -390,79 +356,82 @@ export function Admin() {
                 </div>
                 
                 <div className="flex flex-wrap w-full">
-                  {/* 시작 달 빈칸 */}
                   {blanks.map((b) => <div key={`blank-${b}`} className="w-[14.28%] min-h-[75px] border-b border-r border-gray-50 bg-gray-50/20"></div>)}
                   
-                  {/* 날짜 데이터 출력 */}
                   {days.map((day) => {
                     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                     const isBlocked = blockedEvents.some(e => e.date === dateStr);
 
                     return (
+                      // 🌟 좌우 패딩을 없애고 세로 패딩(py-1)만 부여하여 양옆 간섭 제거
                       <div 
                         key={day} 
-                        className="w-[14.28%] min-h-[80px] border-b border-r border-gray-100 p-1 flex flex-col justify-between relative bg-white"
+                        className="w-[14.28%] min-h-[85px] border-b border-r border-gray-100 py-1 flex flex-col relative bg-white"
                       >
-                        {/* 날짜 숫자 레이어 */}
-                        <div className="flex justify-between items-center w-full mb-1">
-                          <span 
-                            className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
-                              isBlocked 
-                                ? 'bg-rose-50 text-rose-500 border border-rose-100/60' 
-                                : 'text-gray-700'
-                            }`}
-                          >
+                        <div className="flex justify-between items-center w-full mb-1 px-1.5">
+                          <span className={`text-[11px] font-bold rounded-md px-1 ${isBlocked ? 'text-rose-500' : 'text-gray-700'}`}>
                             {day}
                           </span>
                           {isBlocked && <span className="text-[8px] text-rose-400 font-bold hidden sm:inline">Blocked</span>}
                         </div>
 
-                        {/* 🌟 다중 예약 타임라인 바 렌더링 영역 */}
-                        <div className="flex flex-col gap-1 w-full mt-auto pb-0.5">
+                        {/* 트랙 렌더링 */}
+                        <div className="flex flex-col gap-[2px] w-full mt-auto pb-0.5 relative z-10">
                           {bookingTracks.map((track, trackIdx) => {
                             const currentBooking = track.find(b => dateStr >= b.check_in && dateStr <= b.check_out);
 
                             if (currentBooking) {
                               const isStart = currentBooking.check_in === dateStr;
                               const isEnd = currentBooking.check_out === dateStr;
+                              const isSingle = isStart && isEnd;
+
+                              // 🌟 완벽하게 연결되도록 마진과 너비를 정밀 연산하는 마법의 클래스
+                              let barClass = "h-[18px] text-[10px] font-bold flex items-center px-1.5 truncate bg-emerald-100 text-emerald-800 border-y border-emerald-200/80 transition-colors ";
+                              
+                              if (isSingle) {
+                                barClass += "mx-1 rounded-md border-x border-emerald-200/80";
+                              } else if (isStart) {
+                                // 오른쪽 경계선을 뚫고 넘어가도록 세팅
+                                barClass += "ml-1 rounded-l-md border-l border-emerald-200/80 w-[calc(100%-3px)]"; 
+                              } else if (isEnd) {
+                                // 왼쪽 경계선을 덮어쓰도록 세팅
+                                barClass += "mr-1 rounded-r-md border-r border-emerald-200/80 -ml-[1px] w-[calc(100%-3px)]"; 
+                              } else {
+                                // 중간 다리 역할: 왼쪽 오른쪽 모두 덮어씀
+                                barClass += "-ml-[1px] w-[calc(100%+2px)]"; 
+                              }
 
                               return (
                                 <div
                                   key={currentBooking.id}
-                                  className={`h-[15px] text-[9px] font-bold flex items-center px-1 truncate bg-emerald-50 text-emerald-700 border-y border-emerald-100/50
-                                    ${isStart ? 'rounded-l-md border-l border-emerald-200/80 shadow-[1px_1px_2px_rgba(0,0,0,0.02)]' : ''}
-                                    ${isEnd ? 'rounded-r-md border-r border-emerald-200/80' : ''}
-                                  `}
+                                  className={barClass}
                                   title={`${currentBooking.guest_name} (${currentBooking.check_in} ~ ${currentBooking.check_out})`}
                                 >
-                                  {isStart && <span className="truncate max-w-full">{currentBooking.guest_name}</span>}
+                                  {(isStart || day === 1) && <span className="truncate max-w-full drop-shadow-sm">{currentBooking.guest_name}</span>}
                                 </div>
                               );
                             }
 
-                            // 해당 트랙 줄 맞춤 유지를 위한 빈 스페이스 홀더 블록
-                            return <div key={`empty-${trackIdx}`} className="h-[15px]"></div>;
+                            // 빈 공간도 높이를 맞춰서 일관된 정렬 유지
+                            return <div key={`empty-${trackIdx}`} className="h-[18px]"></div>;
                           })}
                         </div>
-
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* 🌟 달력 바로 밑 어드민 캘린더 이동 제어 패널 버튼 */}
               <button
                 onClick={() => navigate('/admin/calendar')}
                 className="w-full mt-4 flex items-center justify-center gap-2 bg-white border border-gray-200 text-gray-700 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50/50 font-semibold py-3.5 rounded-2xl transition-all active:scale-95 text-sm shadow-sm"
               >
-                <SettingsIcon size={15} className="text-gray-400 group-hover:text-blue-500" />
+                <SettingsIcon size={15} className="text-gray-400" />
                 캘린더 설정 및 예약 불가일 관리
                 <ArrowRight size={14} className="ml-1" />
               </button>
             </div>
 
-            {/* All Bookings List */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
               <h2 className="text-sm font-bold text-gray-900 mb-4">All Bookings</h2>
               <div className="space-y-4">
