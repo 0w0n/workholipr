@@ -208,7 +208,7 @@ export function PropertyDetail() {
           <div className="mb-6">
             <h2 className="text-lg font-bold text-gray-900 mb-2">About</h2>
             <p className="text-gray-600 text-sm leading-relaxed">
-              Experience ultimate relaxation at The Emerald Luxury Resort. Featuring private pools, spa services, and breathtaking ocean views. Perfect for your tropical getaway.
+              일본에서 워킹홀리데이 중인 한 청년의 일상 속으로 당신을 초대합니다.
               <button className="text-blue-600 font-medium ml-1">Read more</button>
             </p>
           </div>
