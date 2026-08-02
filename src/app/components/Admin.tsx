@@ -2,6 +2,7 @@ import React, { useState, useEffect, FormEvent, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { supabase } from '../../supabase'; 
 import { toast } from 'react-hot-toast';
+import emailjs from '@emailjs/browser';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -37,6 +38,7 @@ interface Notice {
 interface BookingType {
   id: number;
   guest_name: string;
+  email: string;
   check_in: string;
   check_out: string;
   guests_count: number;
@@ -177,6 +179,7 @@ export function Admin() {
     fetchCalendarEvents();
   }, []);
 
+  // 🌟 예약 상태 업데이트 및 확정 이메일 자동 발송 함수
   const handleUpdateBookingStatus = async (id: number, newStatus: string) => {
     toast.loading('예약 상태를 업데이트하는 중...');
     const { error } = await supabase.from('bookings').update({ status: newStatus }).eq('id', id);
@@ -184,10 +187,47 @@ export function Admin() {
 
     if (error) {
       toast.error('상태 업데이트에 실패했습니다.');
+      return;
+    } 
+
+    // 예약이 '확정(confirmed)' 처리되었을 때만 이메일 발송 시도
+    if (newStatus === 'confirmed') {
+      const targetBooking = bookings.find(b => b.id === id);
+      
+      // 대상 예약자에게 이메일 정보가 있는지 확인
+      if (targetBooking && targetBooking.email) {
+        try {
+          toast.loading('게스트에게 안내 메일을 발송 중입니다...');
+          
+          await emailjs.send(
+            'service_30sovtb',   // 🌟 1. EmailJS Service ID 입력
+            'template_5cg5epr',  // 🌟 2. EmailJS Template ID 입력
+            {
+              // 🌟 템플릿 변수에 들어갈 데이터 매핑
+              to_email: targetBooking.email,
+              guest_name: targetBooking.guest_name,
+              check_in: targetBooking.check_in,
+              check_out: targetBooking.check_out,
+            },
+            'VH4sckJY87gRlabLq'    // 🌟 3. EmailJS Public Key 입력
+          );
+          
+          toast.dismiss();
+          toast.success('예약 승인 및 확정 메일 발송 완료! 🎉');
+        } catch (err) {
+          toast.dismiss();
+          console.error('메일 발송 에러:', err);
+          toast.error('예약은 승인되었으나 메일 발송에 실패했습니다.');
+        }
+      } else {
+        toast.success('예약이 승인되었습니다. (등록된 이메일 없음)');
+      }
     } else {
-      toast.success(`예약이 ${newStatus === 'confirmed' ? '승인' : '거절'} 되었습니다.`);
-      setBookings((prev) => prev.map((booking) => booking.id === id ? { ...booking, status: newStatus } : booking));
+      toast.success('예약이 성공적으로 거절(Reject) 되었습니다.');
     }
+
+    // 상태 변경된 내용을 화면(UI)에 즉시 반영
+    setBookings((prev) => prev.map((booking) => booking.id === id ? { ...booking, status: newStatus } : booking));
   };
 
   const handleNoticeSubmit = async (e: FormEvent<HTMLFormElement>) => {
