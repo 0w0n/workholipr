@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronLeft, Calendar as CalendarIcon, Users, CreditCard } from 'lucide-react';
+import { ChevronLeft, Calendar as CalendarIcon, Users, CreditCard, Mail } from 'lucide-react';
 import { DayPicker, DateRange } from 'react-day-picker';
 import { format, differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
@@ -12,7 +12,8 @@ export function Booking() {
   const [date, setDate] = useState<DateRange | undefined>();
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
-  const [guestName, setGuestName] = useState('Guest'); 
+  const [guestName, setGuestName] = useState(''); 
+  const [email, setEmail] = useState('');
   // (나중에 UI에 이름 입력칸을 만들면 빈 문자열 '' 로 시작하시면 됩니다)
 
   // 달력 이벤트(예약 불가일, 특이사항)를 저장할 상태 변수
@@ -27,7 +28,26 @@ export function Booking() {
   const taxes = subtotal * 0.1; // 10% tax
   const total = subtotal + taxes;
 
-  // 🌟 DB에서 특수 일자 데이터 불러오기
+  // [핵심 로직] 페이지가 렌더링될 때 현재 로그인한 유저 정보를 가져와서 기본값으로 세팅
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (user) {
+        // 1. 이메일 자동 세팅
+        if (user.email) setEmail(user.email);
+        
+        // 2. 가입 시 등록한 이름(metadata) 자동 세팅 
+        // (가입 방식에 따라 full_name 또는 name 키를 사용할 수 있으므로 둘 다 체크)
+        const registeredName = user.user_metadata?.full_name || user.user_metadata?.name || '';
+        if (registeredName) setGuestName(registeredName);
+      }
+    };
+
+    fetchUserProfile();
+  }, []);
+
+  // DB에서 특수 일자 데이터 불러오기
   useEffect(() => {
     const fetchEvents = async () => {
       const { data, error } = await supabase.from('CalendarEvent').select('*');
@@ -104,6 +124,7 @@ export function Booking() {
       .insert([
         {
           guest_name: guestName, // 지금은 'Guest'로 고정되어 들어갑니다.
+          email: email,
           check_in: checkInDate,
           check_out: checkOutDate,
           guests_count: totalGuests
@@ -142,6 +163,40 @@ export function Booking() {
       </div>
 
       <div className="p-6 space-y-6 flex-1">
+
+      {/* Guest Info Section (이름과 이메일을 하나의 카드로 묶음) */}
+        <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
+          
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Users size={18} className="text-blue-600" />
+              <h2 className="text-sm font-bold text-gray-900">Guest Name</h2>
+            </div>
+            <input
+              type="text"
+              placeholder="Enter your full name"
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              className="w-full text-sm px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Mail size={18} className="text-blue-600" />
+              <h2 className="text-sm font-bold text-gray-900">Email Address</h2>
+            </div>
+            <input
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full text-sm px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+            />
+          </div>
+          
+        </div>
+
         {/* Calendar Section */}
         <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
           <div className="flex items-center gap-2 mb-4">
