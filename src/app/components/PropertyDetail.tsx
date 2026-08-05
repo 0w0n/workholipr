@@ -43,6 +43,21 @@ const AMENITIES = [
   { id: 'heater',  icon: Heater, label: 'Heating', color: 'bg-orange-50 text-orange-500 hover:bg-orange-100' },
 ];
 
+const PROPERTY_LOCATION = '35.619353,139.557699';
+
+type RouteId = 'mukogaoka-yuen' | 'noborito';
+
+const TRANSIT_ROUTES: Record<RouteId, { origin: string; label: string }> = {
+  'mukogaoka-yuen': {
+    origin: '35.617617,139.564640',
+    label: 'Mukogaoka-yuen Station',
+  },
+  noborito: {
+    origin: '35.620765,139.570124',
+    label: 'Noborito Station',
+  },
+};
+
 // 🌟 정의된 Notice 인터페이스 (선택 사항, 자바스크립트 환경이어도 무방)
 interface NoticeType {
   id: number;
@@ -126,6 +141,24 @@ export function PropertyDetail() {
 
   // 지도를 보여줄지 말지 결정하는 상태 변수 추가
   const [showMap, setShowMap] = useState(false);
+  const [activeRoute, setActiveRoute] = useState<RouteId | null>(null);
+
+  const mapUrl = activeRoute
+    ? `https://maps.google.com/maps?saddr=${encodeURIComponent(
+        TRANSIT_ROUTES[activeRoute].origin
+      )}&daddr=${encodeURIComponent(PROPERTY_LOCATION)}&dirflg=w&output=embed`
+    : `https://maps.google.com/maps?q=${encodeURIComponent(
+        `${PROPERTY_LOCATION} (Won's Guesthouse)`
+      )}&t=&z=17&ie=UTF8&iwloc=&output=embed`;
+
+  const toggleRoute = (routeId: RouteId) => {
+    setActiveRoute((currentRoute) => currentRoute === routeId ? null : routeId);
+  };
+
+  const closeMap = () => {
+    setShowMap(false);
+    setActiveRoute(null);
+  };
 
   return (
     <div className="flex-1 flex flex-col bg-gray-50 relative overflow-hidden sm:rounded-b-[40px]">
@@ -402,7 +435,8 @@ export function PropertyDetail() {
               <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
                 <h3 className="text-lg font-bold text-gray-900">Location</h3>
                 <button 
-                  onClick={() => setShowMap(false)} 
+                  onClick={closeMap}
+                  aria-label="Close map"
                   className="p-2 -mr-2 rounded-full hover:bg-gray-100 text-gray-500 transition active:scale-95"
                 >
                   <X size={20} />
@@ -413,9 +447,8 @@ export function PropertyDetail() {
             <div className="w-full h-[350px] bg-gray-100 relative">
               {/* 🌟 q= 뒤에 위도,경도 좌표를 직접 넣고 뒤에 주소 텍스트를 붙여주면 핀이 무조건 강제로 꽂힙니다 */}
               <iframe 
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                  '35.619353, 139.557699 (〒214-0014 Kanagawa, Kawasaki, Tama Ward, Noborito, 522-2 スカイコート向ヶ丘遊園)'
-                )}&t=&z=17&ie=UTF8&iwloc=&output=embed`}
+                src={mapUrl}
+                title={activeRoute ? `${TRANSIT_ROUTES[activeRoute].label} walking route` : "Won's Guesthouse location"}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}
@@ -427,7 +460,7 @@ export function PropertyDetail() {
             </div>
             
             {/* 하단 주소 표시 */}
-            <div className="p-4 bg-gray-50">
+            <div className="px-4 pt-4 pb-3 bg-gray-50">
               <p className="text-sm font-medium text-gray-700 flex items-start gap-2">
                 <MapPin size={16} className="text-blue-600 shrink-0 mt-0.5" />
                 <span className="leading-snug">
@@ -439,7 +472,7 @@ export function PropertyDetail() {
             </div>
 
             {/* 🌟 View Map 모달/창 전용 최적화된 주변 대중교통 섹션 */}
-        <div className="mt-5 border-t border-gray-100 pt-5">
+        <div className="border-t border-gray-100 px-4 pt-3 pb-4">
           <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-1.5">
             <Train size={18} className="text-gray-700" />
             주변 대중교통 및 경로
@@ -472,8 +505,17 @@ export function PropertyDetail() {
                   </span>
                 </div>
                 
-                <button className="flex items-center gap-1 text-[11px] font-bold text-gray-700 bg-white border border-gray-200 hover:border-blue-300 hover:text-blue-600 px-2.5 py-1.5 rounded-xl transition-all shadow-sm active:scale-95">
-                  <Navigation size={12} className="text-blue-500" />
+                <button
+                  type="button"
+                  onClick={() => toggleRoute('mukogaoka-yuen')}
+                  aria-pressed={activeRoute === 'mukogaoka-yuen'}
+                  className={`flex items-center gap-1 text-[11px] font-bold border px-2.5 py-1.5 rounded-xl transition-all shadow-sm active:scale-95 ${
+                    activeRoute === 'mukogaoka-yuen'
+                      ? 'border-blue-500 bg-blue-600 text-white'
+                      : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-600'
+                  }`}
+                >
+                  <Navigation size={12} className={activeRoute === 'mukogaoka-yuen' ? 'text-white' : 'text-blue-500'} />
                   <span>경로</span>
                 </button>
               </div>
@@ -511,8 +553,17 @@ export function PropertyDetail() {
                   </span>
                 </div>
                 
-                <button className="flex items-center gap-1 text-[11px] font-bold text-gray-700 bg-white border border-gray-200 hover:border-blue-300 hover:text-blue-600 px-2.5 py-1.5 rounded-xl transition-all shadow-sm active:scale-95">
-                  <Navigation size={12} className="text-blue-500" />
+                <button
+                  type="button"
+                  onClick={() => toggleRoute('noborito')}
+                  aria-pressed={activeRoute === 'noborito'}
+                  className={`flex items-center gap-1 text-[11px] font-bold border px-2.5 py-1.5 rounded-xl transition-all shadow-sm active:scale-95 ${
+                    activeRoute === 'noborito'
+                      ? 'border-blue-500 bg-blue-600 text-white'
+                      : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-600'
+                  }`}
+                >
+                  <Navigation size={12} className={activeRoute === 'noborito' ? 'text-white' : 'text-blue-500'} />
                   <span>경로</span>
                 </button>
               </div>
