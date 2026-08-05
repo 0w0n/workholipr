@@ -34,6 +34,12 @@ export function SignUp() {
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: email,
       password: password,
+      options: {
+        data: {
+          full_name: name,
+          name,
+        },
+      },
     });
 
     // 가입 실패 시 여기서 함수 종료

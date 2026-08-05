@@ -26,13 +26,24 @@ export function Booking() {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (user) {
-        // 1. 이메일 자동 세팅
-        if (user.email) setEmail(user.email);
-        
-        // 2. 가입 시 등록한 이름(metadata) 자동 세팅 
-        // (가입 방식에 따라 full_name 또는 name 키를 사용할 수 있으므로 둘 다 체크)
-        const registeredName = user.user_metadata?.full_name || user.user_metadata?.name || '';
-        if (registeredName) setGuestName(registeredName);
+        const { data: profile, error: profileError } = await supabase
+          .from('guest_profiles')
+          .select('guest_name, email')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (profileError) {
+          console.error('Failed to load guest profile:', profileError);
+        }
+
+        const registeredName = profile?.guest_name
+          || user.user_metadata?.full_name
+          || user.user_metadata?.name
+          || '';
+        const registeredEmail = profile?.email || user.email || '';
+
+        setGuestName(registeredName);
+        setEmail(registeredEmail);
       }
     };
 

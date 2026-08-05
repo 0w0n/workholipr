@@ -70,6 +70,16 @@ interface NoticeType {
   created_at: string;
 }
 
+const maskGuestName = (name?: string) => {
+  const normalizedName = name?.trim() || '게스트';
+  const characters = Array.from(normalizedName);
+
+  if (characters.length === 1) return '*';
+  if (characters.length === 2) return `${characters[0]}*`;
+
+  return `${characters[0]}${'*'.repeat(characters.length - 2)}${characters[characters.length - 1]}`;
+};
+
 export function PropertyDetail() {
   const navigate = useNavigate();
   const [activeImage, setActiveImage] = useState(0);
@@ -115,7 +125,53 @@ export function PropertyDetail() {
     }
 
     if (data) {
-      setReviews(data);
+      const bookingIds = [...new Set(data.map((review) => review.booking_id).filter(Boolean))];
+      let enrichedReviews = data;
+
+      if (bookingIds.length > 0) {
+        const { data: reviewBookings, error: bookingError } = await supabase
+          .from('bookings')
+          .select('id, guest_name, user_id')
+          .in('id', bookingIds);
+
+        if (bookingError) {
+          console.error('Failed to load review guest information:', bookingError);
+        } else if (reviewBookings) {
+          const userIds = [...new Set(reviewBookings.map((booking) => booking.user_id).filter(Boolean))];
+          const stayCountByUser = new Map<string, number>();
+
+          if (userIds.length > 0) {
+            const { data: confirmedBookings, error: stayCountError } = await supabase
+              .from('bookings')
+              .select('user_id')
+              .in('user_id', userIds)
+              .eq('status', 'confirmed');
+
+            if (stayCountError) {
+              console.error('Failed to load guest stay counts:', stayCountError);
+            } else {
+              confirmedBookings?.forEach((booking) => {
+                stayCountByUser.set(
+                  booking.user_id,
+                  (stayCountByUser.get(booking.user_id) || 0) + 1
+                );
+              });
+            }
+          }
+
+          const bookingById = new Map(reviewBookings.map((booking) => [booking.id, booking]));
+          enrichedReviews = data.map((review) => {
+            const booking = bookingById.get(review.booking_id);
+            return {
+              ...review,
+              guestName: booking?.guest_name,
+              stayCount: booking?.user_id ? stayCountByUser.get(booking.user_id) || 0 : 0,
+            };
+          });
+        }
+      }
+
+      setReviews(enrichedReviews);
       setTotalReviews(data.length);
       
       if (data.length > 0) {
@@ -309,14 +365,19 @@ export function PropertyDetail() {
               {reviews.map((review) => (
                 <div key={review.id} className="border border-gray-100 bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
                   <div className="flex justify-between items-center">
-                    <div className="flex gap-0.5 text-yellow-400">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star 
-                          key={s} 
-                          size={12} 
-                          className={s <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-gray-100 fill-gray-100"} 
-                        />
-                      ))}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex gap-0.5 text-yellow-400 shrink-0">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star 
+                            key={s} 
+                            size={12} 
+                            className={s <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-gray-100 fill-gray-100"} 
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[10px] font-medium text-gray-500 truncate">
+                        {maskGuestName(review.guestName)} · 총 {review.stayCount || 0}회 숙박
+                      </span>
                     </div>
                     <span className="text-[10px] text-gray-400">
                       {new Date(review.created_at).toLocaleDateString()}
