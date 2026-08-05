@@ -20,6 +20,7 @@ import {
   Bell,
   Pin,
   ChevronRight,
+  Train, // 지하철역 표시용 아이콘
   X, // 닫기 버튼용 아이콘
 } from 'lucide-react';
 
@@ -391,7 +392,7 @@ export function PropertyDetail() {
         </button>
       </div>
 
-        {/* 🌟 신설: 지도 모달 팝업 영역 */}
+        {/* 지도 모달 팝업 영역 */}
         {showMap && (
           <div className="absolute inset-0 z-50 flex items-center justify-center p-5 bg-black/60 backdrop-blur-sm transition-opacity sm:rounded-b-[40px]">
             <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden relative shadow-2xl animate-in fade-in zoom-in duration-200">
@@ -439,6 +440,81 @@ export function PropertyDetail() {
             </div>
           </div>
         )}
+
+        {/* [가까운 역 안내] UI 섹션 */}
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 mt-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-5 flex items-center gap-2">
+            <Train size={22} className="text-gray-700" />
+            주변 대중교통
+          </h2>
+          
+          <div className="space-y-1">
+            {/* 🚉 역 1 (오다큐선 - 무코가오카유엔역 OH19) */}
+            <div className="flex items-center justify-between group cursor-pointer p-3 -mx-3 hover:bg-gray-50 rounded-2xl transition-all">
+              <div className="flex items-center gap-3.5">
+                
+                {/* 🌟 제시해주신 HTML 구조를 바탕으로 구현한 오다큐 뱃지 UI */}
+                <div className="flex flex-col items-center justify-center w-10 h-10 rounded-[10px] border-[1.5px] border-[#0077c8] overflow-hidden shrink-0 shadow-sm bg-white">
+                  <span className="text-[10px] font-black text-[#0077c8] leading-none pt-[3px] pb-[1px] w-full text-center tracking-tighter">
+                    OH
+                  </span>
+                  <span className="text-[13px] font-bold text-white bg-[#0077c8] w-full flex-1 flex items-center justify-center leading-none">
+                    19
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-sm font-bold text-gray-900 group-hover:text-blue-600 transition-colors">무코가오카유엔역</p>
+                  <p className="text-[11px] font-medium text-gray-500 mt-0.5">오다큐 오다와라선</p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md mb-1 inline-block">도보 5분</p>
+                <p className="text-[10px] font-semibold text-gray-400 text-right block">400m</p>
+              </div>
+            </div>
+
+            <div className="h-[1px] w-full bg-gray-50 ml-12"></div>
+
+            {/* 🚉 역 2 (오다큐선 - 노보리토역 OH18) */}
+            <div className="flex items-center justify-between group cursor-pointer p-3 -mx-3 hover:bg-gray-50 rounded-2xl transition-all">
+              <div className="flex items-center gap-3.5">
+                
+                {/* 🌟 다중 노선 마크 컨테이너 (flex로 가로 정렬) */}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {/* 1. 오다큐 노보리토 (OH18) 뱃지 */}
+                  <div className="flex flex-col items-center justify-center w-10 h-10 rounded-[10px] border-[1.5px] border-[#0077c8] overflow-hidden shadow-sm bg-white">
+                    <span className="text-[10px] font-black text-[#0077c8] leading-none pt-[3px] pb-[1px] w-full text-center tracking-tighter">
+                      OH
+                    </span>
+                    <span className="text-[13px] font-bold text-white bg-[#0077c8] w-full flex-1 flex items-center justify-center leading-none">
+                      18
+                    </span>
+                  </div>
+
+                  {/* 2. JR 난부선 노보리토 (JN14) 뱃지 */}
+                  <div className="flex flex-col items-center justify-center w-10 h-10 rounded-[10px] border-[1.5px] border-[#FFC20E] overflow-hidden shadow-sm bg-white">
+                    <span className="text-[10px] font-black text-[#FFC20E] leading-none pt-[3px] pb-[1px] w-full text-center tracking-tighter">
+                      JN
+                    </span>
+                    {/* 난부선은 노란색 배경에 흰 글씨가 잘 안 보이므로 검은 글씨(text-gray-900)로 처리 */}
+                    <span className="text-[13px] font-bold text-gray-900 bg-[#FFC20E] w-full flex-1 flex items-center justify-center leading-none">
+                      14
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900 group-hover:text-blue-600 transition-colors">노보리토역</p>
+                  <p className="text-[11px] font-medium text-gray-500 mt-0.5">오다큐 오다와라선 · JR 난부선</p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded-md mb-1 inline-block">도보 12분</p>
+                <p className="text-[10px] font-semibold text-gray-400 text-right block">900m</p>
+              </div>
+            </div>
+          </div>
+        </div>
 
     </div>
   );
