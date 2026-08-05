@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react'; // 🌟 useEffect 추가
 import { useNavigate } from 'react-router';
 import { supabase } from '../../supabase'; // 🌟 Supabase 클라이언트 import (상대 경로 확인 필요)
+import propertyExteriorImage from '../../assets/property-exterior.jpg';
+import propertyBedroomImage from '../../assets/property-bedroom.jpg';
 import {
   ChevronLeft,
   Heart,
@@ -26,8 +28,8 @@ import {
 } from 'lucide-react';
 
 const HOTEL_IMAGES = [
-  "https://images.unsplash.com/photo-1769428003672-296f923d19b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGV4dGVyaW9yJTIwcG9vbHxlbnwxfHx8fDE3NzgyMzcwNjV8MA&ixlib=rb-4.1.0&q=80&w=1080",
-  "https://images.unsplash.com/photo-1777170191230-3f357b815483?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGJlZHJvb218ZW58MXx8fHwxNzc4MjM3MDY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+  propertyExteriorImage,
+  propertyBedroomImage,
   "https://images.unsplash.com/photo-1777474319759-4aa29363aeda?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGJhdGhyb29tfGVufDF8fHx8MTc3ODIzNzA2NXww&ixlib=rb-4.1.0&q=80&w=1080"
 ];
 

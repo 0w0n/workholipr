@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router';
 import { Mail, Lock, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../../supabase';
+import loginBackgroundImage from '../../assets/login-background.jpg';
 
-const LOGIN_BG = "https://images.unsplash.com/photo-1769428003672-296f923d19b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBsdXh1cnklMjBob3RlbCUyMGV4dGVyaW9yJTIwcG9vbHxlbnwxfHx8fDE3NzgyMzcwNjV8MA&ixlib=rb-4.1.0&q=80&w=1080";
+const LOGIN_BG = loginBackgroundImage;
 //로그인 배경화면 설정
 
 
@@ -51,8 +52,8 @@ export function Login() {
       <div className="absolute inset-0 z-0">
         <img 
           src={LOGIN_BG} 
-          alt="Luxury Hotel" 
-          className="w-full h-full object-cover opacity-60"
+          alt="Won's Guesthouse neighborhood"
+          className="w-full h-full object-cover object-center opacity-60"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
       </div>
