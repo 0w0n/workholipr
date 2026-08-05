@@ -438,76 +438,82 @@ export function PropertyDetail() {
               </p>
             </div>
 
-            {/* View Map (지도 모달/창) 내부에 들어갈 대중교통 및 경로 UI */}
-        <div className="mt-6 border-t border-gray-100 pt-6">
-          <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Train size={22} className="text-gray-700" />
+            {/* 🌟 View Map 모달/창 전용 최적화된 주변 대중교통 섹션 */}
+        <div className="mt-5 border-t border-gray-100 pt-5">
+          <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-1.5">
+            <Train size={18} className="text-gray-700" />
             주변 대중교통 및 경로
           </h3>
           
-          <div className="space-y-3">
+          <div className="space-y-2">
             {/* 🚉 역 1 (오다큐선 - 무코가오카유엔역 OH19) */}
-            <div className="flex items-center justify-between p-3 border border-gray-100 bg-gray-50/50 rounded-2xl hover:bg-gray-50 transition-all">
-              <div className="flex items-center gap-3.5">
-                
-                {/* 오다큐 무코가오카유엔 뱃지 */}
-                <div className="flex flex-col items-center justify-center w-10 h-10 rounded-[10px] border-[1.5px] border-[#0077c8] overflow-hidden shrink-0 shadow-sm bg-white">
-                  <span className="text-[10px] font-black text-[#0077c8] leading-none pt-[3px] pb-[1px] w-full text-center tracking-tighter">OH</span>
-                  <span className="text-[13px] font-bold text-white bg-[#0077c8] w-full flex-1 flex items-center justify-center leading-none">19</span>
+            <div className="flex items-center justify-between p-2.5 bg-gray-50/80 hover:bg-gray-100/70 rounded-2xl border border-gray-100 transition-all">
+              <div className="flex items-center gap-3 min-w-0">
+                {/* 오다큐 뱃지 */}
+                <div className="flex flex-col items-center justify-center w-9 h-9 rounded-[8px] border-[1.5px] border-[#0077c8] overflow-hidden shrink-0 shadow-sm bg-white">
+                  <span className="text-[9px] font-black text-[#0077c8] leading-none pt-[2px] pb-[1px] w-full text-center tracking-tighter">OH</span>
+                  <span className="text-[12px] font-bold text-white bg-[#0077c8] w-full flex-1 flex items-center justify-center leading-none">19</span>
                 </div>
 
-                <div>
-                  <p className="text-sm font-bold text-gray-900">무코가오카유엔역</p>
-                  <p className="text-[11px] font-medium text-gray-500 mt-0.5">오다큐 오다와라선</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-gray-900 truncate">무코가오카유엔역</p>
+                  <p className="text-[10px] text-gray-500 truncate">오다큐 오다와라선</p>
                 </div>
               </div>
               
-              {/* 오른쪽 영역: 거리 정보 + 경로 표시 버튼 */}
-              <div className="flex items-center gap-4 shrink-0">
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md mb-0.5 inline-block">도보 5분</p>
-                  <p className="text-[10px] font-semibold text-gray-400 block">400m</p>
+              {/* 오른쪽 영역: 도보시간 + 거리 + 경로 표시 버튼 */}
+              <div className="flex items-center gap-2.5 shrink-0 pl-2">
+                <div className="text-right">
+                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
+                    도보 10분
+                  </span>
+                  <span className="text-[9px] font-medium text-gray-400 block mt-0.5">
+                    800m
+                  </span>
                 </div>
                 
-                <button className="flex items-center gap-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50 px-3 py-2 rounded-xl transition-all shadow-sm active:scale-95">
-                  <Navigation size={14} className="text-blue-500" />
-                  <span className="hidden sm:inline">숙소-역</span> 경로 표시
+                <button className="flex items-center gap-1 text-[11px] font-bold text-gray-700 bg-white border border-gray-200 hover:border-blue-300 hover:text-blue-600 px-2.5 py-1.5 rounded-xl transition-all shadow-sm active:scale-95">
+                  <Navigation size={12} className="text-blue-500" />
+                  <span>경로</span>
                 </button>
               </div>
             </div>
 
             {/* 🚉 역 2 (오다큐선/JR선 - 노보리토역 OH18 / JN14) */}
-            <div className="flex items-center justify-between p-3 border border-gray-100 bg-gray-50/50 rounded-2xl hover:bg-gray-50 transition-all">
-              <div className="flex items-center gap-3.5">
-                
+            <div className="flex items-center justify-between p-2.5 bg-gray-50/80 hover:bg-gray-100/70 rounded-2xl border border-gray-100 transition-all">
+              <div className="flex items-center gap-3 min-w-0">
                 {/* 다중 노선 뱃지 */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div className="flex flex-col items-center justify-center w-10 h-10 rounded-[10px] border-[1.5px] border-[#0077c8] overflow-hidden shadow-sm bg-white">
-                    <span className="text-[10px] font-black text-[#0077c8] leading-none pt-[3px] pb-[1px] w-full text-center tracking-tighter">OH</span>
-                    <span className="text-[13px] font-bold text-white bg-[#0077c8] w-full flex-1 flex items-center justify-center leading-none">18</span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex flex-col items-center justify-center w-9 h-9 rounded-[8px] border-[1.5px] border-[#0077c8] overflow-hidden shadow-sm bg-white">
+                    <span className="text-[9px] font-black text-[#0077c8] leading-none pt-[2px] pb-[1px] w-full text-center tracking-tighter">OH</span>
+                    <span className="text-[12px] font-bold text-white bg-[#0077c8] w-full flex-1 flex items-center justify-center leading-none">18</span>
                   </div>
-                  <div className="flex flex-col items-center justify-center w-10 h-10 rounded-[10px] border-[1.5px] border-[#FFC20E] overflow-hidden shadow-sm bg-white">
-                    <span className="text-[10px] font-black text-[#FFC20E] leading-none pt-[3px] pb-[1px] w-full text-center tracking-tighter">JN</span>
-                    <span className="text-[13px] font-bold text-gray-900 bg-[#FFC20E] w-full flex-1 flex items-center justify-center leading-none">14</span>
+                  <div className="flex flex-col items-center justify-center w-9 h-9 rounded-[8px] border-[1.5px] border-[#FFC20E] overflow-hidden shadow-sm bg-white">
+                    <span className="text-[9px] font-black text-[#FFC20E] leading-none pt-[2px] pb-[1px] w-full text-center tracking-tighter">JN</span>
+                    <span className="text-[12px] font-bold text-gray-900 bg-[#FFC20E] w-full flex-1 flex items-center justify-center leading-none">14</span>
                   </div>
                 </div>
 
-                <div>
-                  <p className="text-sm font-bold text-gray-900">노보리토역</p>
-                  <p className="text-[11px] font-medium text-gray-500 mt-0.5">오다큐선 · JR 난부선</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-gray-900 truncate">노보리토역</p>
+                  <p className="text-[10px] text-gray-500 truncate">오다큐선 · JR 난부선</p>
                 </div>
               </div>
               
-              {/* 오른쪽 영역: 거리 정보 + 경로 표시 버튼 */}
-              <div className="flex items-center gap-4 shrink-0">
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded-md mb-0.5 inline-block">도보 12분</p>
-                  <p className="text-[10px] font-semibold text-gray-400 block">900m</p>
+              {/* 오른쪽 영역: 도보시간 + 거리 + 경로 표시 버튼 */}
+              <div className="flex items-center gap-2.5 shrink-0 pl-2">
+                <div className="text-right">
+                  <span className="text-[10px] font-bold text-gray-600 bg-gray-200/70 px-1.5 py-0.5 rounded">
+                    도보 18분
+                  </span>
+                  <span className="text-[9px] font-medium text-gray-400 block mt-0.5">
+                    1.3km
+                  </span>
                 </div>
                 
-                <button className="flex items-center gap-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 hover:border-gray-300 hover:bg-gray-50 px-3 py-2 rounded-xl transition-all shadow-sm active:scale-95">
-                  <Navigation size={14} className="text-blue-500" />
-                  <span className="hidden sm:inline">숙소-역</span> 경로 표시
+                <button className="flex items-center gap-1 text-[11px] font-bold text-gray-700 bg-white border border-gray-200 hover:border-blue-300 hover:text-blue-600 px-2.5 py-1.5 rounded-xl transition-all shadow-sm active:scale-95">
+                  <Navigation size={12} className="text-blue-500" />
+                  <span>경로</span>
                 </button>
               </div>
             </div>
