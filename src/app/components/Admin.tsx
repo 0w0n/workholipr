@@ -10,7 +10,6 @@ import {
   Settings,
   LogOut,
   BedDouble,
-  TrendingUp,
   Clock,
   CheckCircle2,
   XCircle,
@@ -65,10 +64,7 @@ export function Admin() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [blockedEvents, setBlockedEvents] = useState<CalendarEvent[]>([]);
 
-  const PRICE_PER_NIGHT = 130; 
-
   const dashboardStats = useMemo(() => {
-    let revenue = 0;
     let guests = 0;
     let pending = 0;
 
@@ -76,16 +72,10 @@ export function Admin() {
       if (booking.status === 'pending') pending++;
       if (booking.status === 'confirmed') {
         guests += booking.guests_count;
-        const checkIn = new Date(booking.check_in);
-        const checkOut = new Date(booking.check_out);
-        const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
-        if (nights > 0) {
-          revenue += nights * PRICE_PER_NIGHT;
-        }
       }
     });
 
-    return { totalBookings: bookings.length, revenue, totalGuests: guests, pendingBookings: pending };
+    return { totalBookings: bookings.length, totalGuests: guests, pendingBookings: pending };
   }, [bookings]);
 
   const guestList = useMemo(() => { 
@@ -318,13 +308,6 @@ export function Admin() {
                 </div>
                 <p className="text-2xl font-bold text-gray-900">{dashboardStats.totalBookings}</p>
                 <p className="text-xs text-gray-500 mt-0.5">Total Bookings</p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-                <div className="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center mb-3">
-                  <TrendingUp size={20} className="text-green-600" />
-                </div>
-                <p className="text-2xl font-bold text-gray-900">${dashboardStats.revenue.toLocaleString()}</p>
-                <p className="text-xs text-gray-500 mt-0.5">Total Revenue</p>
               </div>
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <div className="w-9 h-9 bg-purple-50 rounded-xl flex items-center justify-center mb-3">
@@ -637,7 +620,7 @@ export function Admin() {
             <h2 className="text-sm font-bold text-gray-900">Settings</h2>
             <div className="space-y-1">
               <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Property</p>
-              {['Property Name', 'Price per Night', 'Max Guests'].map((item) => (
+              {['Property Name', 'Max Guests'].map((item) => (
                 <div key={item} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
                   <span className="text-sm text-gray-700">{item}</span>
                   <span className="text-xs text-gray-400">Edit →</span>

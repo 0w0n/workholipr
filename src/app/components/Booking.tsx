@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronLeft, Calendar as CalendarIcon, Users, CreditCard, Mail } from 'lucide-react';
+import { ChevronLeft, Calendar as CalendarIcon, Users, Mail } from 'lucide-react';
 import { DayPicker, DateRange } from 'react-day-picker';
-import { format, differenceInDays } from 'date-fns';
+import { format } from 'date-fns';
 import { toast } from 'sonner';
 import 'react-day-picker/dist/style.css';
 import { supabase } from '../../supabase';
@@ -19,14 +19,6 @@ export function Booking() {
   // 달력 이벤트(예약 불가일, 특이사항)를 저장할 상태 변수
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
   const [disabledDates, setDisabledDates] = useState<Date[]>([]);
-
-  const PRICE_PER_NIGHT = 120;
-  
-  // Calculate pricing
-  const nights = date?.from && date?.to ? differenceInDays(date.to, date.from) : 0;
-  const subtotal = nights > 0 ? nights * PRICE_PER_NIGHT : 0;
-  const taxes = subtotal * 0.1; // 10% tax
-  const total = subtotal + taxes;
 
   // [핵심 로직] 페이지가 렌더링될 때 현재 로그인한 유저 정보를 가져와서 기본값으로 세팅
   useEffect(() => {
@@ -349,29 +341,6 @@ export function Booking() {
           </div>
         </div>
 
-        {/* Price Breakdown Section (only visible if dates are selected) */}
-        {nights > 0 && (
-          <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-100">
-             <div className="flex items-center gap-2 mb-4">
-              <CreditCard size={20} className="text-blue-600" />
-              <h2 className="text-md font-bold text-gray-900">Price Details</h2>
-            </div>
-            <div className="space-y-2 mb-4">
-              <div className="flex justify-between text-gray-600 text-sm">
-                <span>${PRICE_PER_NIGHT} x {nights} nights</span>
-                <span>${subtotal}</span>
-              </div>
-              <div className="flex justify-between text-gray-600 text-sm">
-                <span>Taxes & Fees</span>
-                <span>${taxes.toFixed(2)}</span>
-              </div>
-            </div>
-            <div className="flex justify-between text-gray-900 font-bold border-t border-gray-100 pt-3">
-              <span>Total (USD)</span>
-              <span>${total.toFixed(2)}</span>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Bottom Sticky Action Bar */}
@@ -381,7 +350,6 @@ export function Booking() {
           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-95 flex justify-center items-center gap-2"
         >
           Confirm Booking
-          {total > 0 && <span className="opacity-90 font-normal"> • ${total.toFixed(2)}</span>}
         </button>
       </div>
     </div>

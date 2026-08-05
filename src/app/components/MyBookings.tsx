@@ -12,7 +12,6 @@ type Booking = {
   check_out: string;
   nights: number;
   guests: number;
-  total: number;
   status: BookingStatus;
 
   Review?: { id: number }[];
@@ -123,13 +122,8 @@ export function MyBookings() {
                   </div>
                 </div>
 
-                {/* Total & Actions */}
-                <div className="flex items-center justify-between pt-1">
-                  <div>
-                    <p className="text-xs text-gray-400">총 결제 금액</p>
-                    <p className="text-lg font-bold text-blue-600">{booking.total}</p>
-                  </div>
-                  
+                {/* Booking actions */}
+                <div className="flex items-center justify-end pt-1">
                   {/* 🌟 버튼 그룹을 flex로 묶어 '예약 취소'와 '리뷰' 버튼이 나란히 정렬되도록 개선 */}
                   <div className="flex items-center gap-2">
                     
