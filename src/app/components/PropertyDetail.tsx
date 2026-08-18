@@ -70,15 +70,11 @@ interface NoticeType {
   created_at: string;
 }
 
-const maskGuestName = (name?: string) => {
-  const normalizedName = name?.trim() || '게스트';
-  const characters = Array.from(normalizedName);
-
-  if (characters.length === 1) return '*';
-  if (characters.length === 2) return `${characters[0]}*`;
-
-  return `${characters[0]}${'*'.repeat(characters.length - 2)}${characters[characters.length - 1]}`;
-};
+interface ReviewStaySummary {
+  review_id: number | string;
+  masked_guest_name: string | null;
+  stay_count: number | string | null;
+}
 
 export function PropertyDetail() {
   const navigate = useNavigate();
@@ -125,53 +121,29 @@ export function PropertyDetail() {
     }
 
     if (data) {
-      const bookingIds = [...new Set(data.map((review) => review.booking_id).filter(Boolean))];
-      let enrichedReviews = data;
+      const { data: staySummaries, error: summaryError } = await supabase
+        .rpc('get_review_stay_summaries');
 
-      if (bookingIds.length > 0) {
-        const { data: reviewBookings, error: bookingError } = await supabase
-          .from('bookings')
-          .select('id, guest_name, user_id')
-          .in('id', bookingIds);
-
-        if (bookingError) {
-          console.error('Failed to load review guest information:', bookingError);
-        } else if (reviewBookings) {
-          const userIds = [...new Set(reviewBookings.map((booking) => booking.user_id).filter(Boolean))];
-          const stayCountByUser = new Map<string, number>();
-
-          if (userIds.length > 0) {
-            const { data: confirmedBookings, error: stayCountError } = await supabase
-              .from('bookings')
-              .select('user_id')
-              .in('user_id', userIds)
-              .eq('status', 'confirmed');
-
-            if (stayCountError) {
-              console.error('Failed to load guest stay counts:', stayCountError);
-            } else {
-              confirmedBookings?.forEach((booking) => {
-                stayCountByUser.set(
-                  booking.user_id,
-                  (stayCountByUser.get(booking.user_id) || 0) + 1
-                );
-              });
-            }
-          }
-
-          const bookingById = new Map(
-            reviewBookings.map((booking) => [String(booking.id), booking])
-          );
-          enrichedReviews = data.map((review) => {
-            const booking = bookingById.get(String(review.booking_id));
-            return {
-              ...review,
-              guestName: booking?.guest_name?.trim() || undefined,
-              stayCount: booking?.user_id ? stayCountByUser.get(booking.user_id) || 0 : 0,
-            };
-          });
-        }
+      if (summaryError) {
+        console.error('리뷰 숙박 정보 조회 실패:', summaryError);
       }
+
+      const summaryByReviewId = new Map<string, ReviewStaySummary>(
+        ((staySummaries || []) as ReviewStaySummary[]).map((summary) => [
+          String(summary.review_id),
+          summary,
+        ])
+      );
+
+      const enrichedReviews = data.map((review) => {
+        const summary = summaryByReviewId.get(String(review.id));
+
+        return {
+          ...review,
+          guestName: summary?.masked_guest_name || '게스트',
+          stayCount: Number(summary?.stay_count || 0),
+        };
+      });
 
       setReviews(enrichedReviews);
       setTotalReviews(data.length);
@@ -378,7 +350,7 @@ export function PropertyDetail() {
                         ))}
                       </div>
                       <span className="text-[10px] font-medium text-gray-500 truncate">
-                        {maskGuestName(review.guestName)} · 총 {review.stayCount || 0}회 숙박
+                        {review.guestName || '게스트'} · 총 {review.stayCount || 0}회 숙박
                       </span>
                     </div>
                     <span className="text-[10px] text-gray-400">
