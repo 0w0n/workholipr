@@ -97,10 +97,10 @@ export function SignUp() {
 
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white mb-2 tracking-tight">
-            Join Us.
+            회원가입
           </h1>
           <p className="text-gray-300 text-lg">
-            Create your Hoteliq account.
+            Won's Guesthouse 계정을 만들어보세요.
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export function SignUp() {
             {/* Name */}
             <div>
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2 block">
-                Full Name
+                이름
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
@@ -117,7 +117,7 @@ export function SignUp() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="John Doe"
+                  placeholder="홍길동"
                   className="w-full bg-white/10 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                   required
                 />
@@ -127,7 +127,7 @@ export function SignUp() {
             {/* Email */}
             <div>
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2 block">
-                Email
+                이메일
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
@@ -145,7 +145,7 @@ export function SignUp() {
             {/* Password */}
             <div>
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2 block">
-                Password
+                비밀번호
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
@@ -163,7 +163,7 @@ export function SignUp() {
             {/* Confirm Password */}
             <div>
               <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider mb-2 block">
-                Confirm Password
+                비밀번호 확인
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
@@ -182,20 +182,20 @@ export function SignUp() {
               type="submit"
               className="w-full mt-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 group"
             >
-              Create Account
+              회원가입
               <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
 
           <div className="text-center mt-4">
             <p className="text-gray-400 text-sm">
-              Already have an account?{' '}
+              이미 계정이 있으신가요?{' '}
               <button
                 type="button"
                 onClick={() => navigate('/login')}
                 className="text-white font-semibold hover:underline"
               >
-                Sign in
+                로그인
               </button>
             </p>
           </div>
