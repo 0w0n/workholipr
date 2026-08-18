@@ -103,6 +103,15 @@ export function Login() {
                   required
                 />
               </div>
+              <div className="mt-2 text-right">
+                <button
+                  type="button"
+                  onClick={() => navigate('/forgot-password')}
+                  className="text-xs font-semibold text-blue-300 hover:text-blue-200 hover:underline"
+                >
+                  비밀번호를 잊으셨나요?
+                </button>
+              </div>
             </div>
 
             <button 
@@ -114,7 +123,7 @@ export function Login() {
             </button>
           </div>
           
-          //Sign up 페이지로 이동하는 문구
+          {/* Sign up 페이지로 이동하는 문구 */}
           <div className="text-center mt-6">
             <p className="text-gray-400 text-sm"> 
               계정이 없으신가요? <button type="button" 

@@ -159,12 +159,14 @@ export function PropertyDetail() {
             }
           }
 
-          const bookingById = new Map(reviewBookings.map((booking) => [booking.id, booking]));
+          const bookingById = new Map(
+            reviewBookings.map((booking) => [String(booking.id), booking])
+          );
           enrichedReviews = data.map((review) => {
-            const booking = bookingById.get(review.booking_id);
+            const booking = bookingById.get(String(review.booking_id));
             return {
               ...review,
-              guestName: booking?.guest_name,
+              guestName: booking?.guest_name?.trim() || undefined,
               stayCount: booking?.user_id ? stayCountByUser.get(booking.user_id) || 0 : 0,
             };
           });

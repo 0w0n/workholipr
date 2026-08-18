@@ -9,6 +9,8 @@ import { MyBookings } from "./components/MyBookings";
 import { NoticeDetail } from "./components/NoticeDetail";
 import { WriteReview } from "./components/WriteReview";
 import { AdminCalendar } from "./components/AdminCalendar";
+import { ForgotPassword } from "./components/ForgotPassword";
+import { ResetPassword } from "./components/ResetPassword";
 
 export const router = createBrowserRouter([
   {
@@ -17,6 +19,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/login" replace /> },
       { path: "login", Component: Login },
+      { path: "forgot-password", Component: ForgotPassword },
+      { path: "reset-password", Component: ResetPassword },
       { path: "property", Component: PropertyDetail },
       { path: "booking", Component: Booking },
       { path: "signup", Component: SignUp },
